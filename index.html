@@ -3,49 +3,70 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101510">
-  <meta name="description" content="FitDay: rutinas, entrenamiento y progreso guardados de forma privada en tu dispositivo.">
-  <title>FitDay — tu entrenamiento, a tu ritmo</title>
-  <link rel="stylesheet" href="./styles.css">
-  <script src="./script.js" defer></script>
+  <meta name="theme-color" content="#101d1a">
+  <meta name="description" content="FitDay: organiza tus rutinas, registra tus pesos y repeticiones y sigue tu progreso de entrenamiento.">
+  <title>FitDay — Entrena. Registra. Progresa.</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <a class="skip-link" href="#contenido">Saltar al contenido</a>
-  <header class="topbar">
-    <a class="brand" href="#inicio" aria-label="FitDay, inicio"><span class="brand-mark" aria-hidden="true">F</span><span>fitday<span class="brand-dot">.</span></span></a>
-    <p class="local-note"><span aria-hidden="true">●</span> Tus datos, en este dispositivo</p>
-  </header>
-  <nav class="main-nav" aria-label="Navegación principal">
-    <button class="nav-button active" type="button" data-view="inicio">Inicio</button>
-    <button class="nav-button" type="button" data-view="rutinas">Rutinas</button>
-    <button class="nav-button" type="button" data-view="entrenar">Entrenar</button>
-    <button class="nav-button" type="button" data-view="historial">Historial</button>
-    <button class="nav-button" type="button" data-view="ajustes">Ajustes</button>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#inicio" aria-label="FitDay, inicio" data-nav="home">
+        <img src="assets/fitday-symbol.svg" alt="" class="brand-mark">
+        <span class="brand-copy"><strong>Fit<span>Day</span></strong><small>ENTRENA · REGISTRA · PROGRESA</small></span>
+      </a>
+      <div class="sidebar-label">TU ESPACIO</div>
+      <nav class="main-nav" aria-label="Navegación principal">
+        <button class="nav-link active" data-tab="home"><span class="nav-icon">⌂</span><span>Inicio</span></button>
+        <button class="nav-link" data-tab="routines"><span class="nav-icon">▦</span><span>Rutinas</span><span class="nav-count" id="routine-count">2</span></button>
+        <button class="nav-link" data-tab="train"><span class="nav-icon">✚</span><span>Entrenar</span></button>
+        <button class="nav-link" data-tab="goals"><span class="nav-icon">◎</span><span>Objetivos</span></button>
+        <button class="nav-link" data-tab="progress"><span class="nav-icon">▥</span><span>Mi progreso</span></button>
+        <button class="nav-link" data-tab="timer"><span class="nav-icon">◷</span><span>Temporizador</span></button>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="sidebar-quote">
+        <span class="quote-mark">“</span>
+        <p>La constancia de hoy construye la fuerza de mañana.</p>
+        <small>— FITDAY</small>
+      </div>
+      <div class="sidebar-footer"><span class="online-dot"></span> Tus datos se guardan en este dispositivo</div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu icon-button" id="mobile-menu" aria-label="Abrir menú">☰</button>
+          <div><p class="eyebrow" id="top-date">TU ESPACIO DE ENTRENAMIENTO</p><h1 id="page-title">Inicio</h1></div>
+        </div>
+        <div class="topbar-actions">
+          <span class="today-chip"><span class="live-dot"></span><span id="today-label">Hoy</span></span>
+          <button class="avatar-button" id="profile-button" title="Perfil y datos">FD</button>
+        </div>
+      </header>
+      <div class="content-wrap" id="app-content" aria-live="polite"></div>
+      <footer class="app-footer"><span>FITDAY <b>●</b> ENTRENA · REGISTRA · PROGRESA</span><span>Versión 1.0 · Datos guardados localmente</span></footer>
+    </main>
+  </div>
+
+  <nav class="mobile-nav" aria-label="Navegación móvil">
+    <button class="mobile-nav-link active" data-tab="home"><span>⌂</span><small>Inicio</small></button>
+    <button class="mobile-nav-link" data-tab="routines"><span>▦</span><small>Rutinas</small></button>
+    <button class="mobile-nav-link mobile-primary" data-tab="train"><span>✚</span><small>Entrenar</small></button>
+    <button class="mobile-nav-link" data-tab="progress"><span>▥</span><small>Progreso</small></button>
+    <button class="mobile-nav-link" data-tab="timer"><span>◷</span><small>Tiempo</small></button>
   </nav>
-  <main id="contenido" class="container">
-    <div id="status" class="status" role="status" aria-live="polite" hidden></div>
-    <section class="view active" id="view-inicio" aria-labelledby="welcome-title">
-      <div class="hero"><div><p class="eyebrow">TU ESPACIO DE ENTRENAMIENTO</p><h1 id="welcome-title">Un día a la vez<span class="accent">.</span></h1><p class="hero-copy">Crea rutinas, registra cada serie y observa cómo avanzas.</p></div><div class="hero-mark" aria-hidden="true">✳</div></div>
-      <div class="stats-grid" aria-label="Resumen de actividad"><article class="stat-card"><span class="stat-label">Rutinas</span><strong id="stat-routines">0</strong><span>listas para ti</span></article><article class="stat-card"><span class="stat-label">Sesiones</span><strong id="stat-sessions">0</strong><span>completadas</span></article><article class="stat-card"><span class="stat-label">Esta semana</span><strong id="stat-week">0 <small>min</small></strong><span id="week-goal-copy">de tu objetivo</span></article></div>
-      <div class="home-grid"><article class="panel"><p class="eyebrow">SIGUIENTE PASO</p><h2>¿Listo para entrenar?</h2><p class="muted">Elige una rutina y registra tus series. Tus últimos pesos aparecerán como referencia la próxima vez.</p><button class="button primary" type="button" data-go="entrenar">Empezar entrenamiento <span aria-hidden="true">↗</span></button></article><article class="panel"><p class="eyebrow">TU ACTIVIDAD RECIENTE</p><h2>Últimas sesiones</h2><div id="recent-sessions" class="empty-state">Aún no hay sesiones. Cuando termines un entrenamiento, lo verás aquí.</div></article></div>
-      <p class="privacy-callout"><span aria-hidden="true">🔒</span> FitDay guarda tus datos en el almacenamiento local de este navegador y dispositivo. No hay cuenta ni sincronización entre dispositivos. Exporta una copia desde Ajustes.</p>
+
+  <div class="modal-backdrop" id="modal-backdrop" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-head"><div><p class="eyebrow">FITDAY · CONFIGURACIÓN</p><h2 id="modal-title">Nuevo elemento</h2></div><button class="icon-button" data-action="close-modal" aria-label="Cerrar">×</button></div>
+      <div id="modal-body"></div>
     </section>
-    <section class="view" id="view-rutinas" aria-labelledby="routines-title" hidden>
-      <div class="page-heading"><div><p class="eyebrow">PLANIFICA A TU MANERA</p><h1 id="routines-title">Tus rutinas</h1><p class="muted">Organiza tus días y añade los ejercicios que quieras.</p></div></div>
-      <div class="two-column"><article class="panel"><p class="eyebrow">NUEVA RUTINA</p><h2>Crea tu plan</h2><form id="routine-form" class="form-stack"><label for="routine-name">Nombre de la rutina</label><input id="routine-name" name="name" maxlength="60" placeholder="Ej. Fuerza · Semana A" required><fieldset class="day-fieldset"><legend>Días de entrenamiento</legend><div class="day-options" id="routine-days"></div></fieldset><button class="button primary" type="submit">Crear rutina</button></form></article><article class="panel"><p class="eyebrow">AÑADE MOVIMIENTOS</p><h2>Ejercicios del plan</h2><form id="exercise-form" class="form-stack"><label for="exercise-routine">Rutina</label><select id="exercise-routine" required></select><label for="exercise-day">Día</label><select id="exercise-day" required></select><label for="exercise-name">Nombre del ejercicio</label><input id="exercise-name" maxlength="60" placeholder="Ej. Press de banca" required><div class="form-row"><div><label for="exercise-sets">Series planificadas</label><input id="exercise-sets" type="number" min="1" max="20" value="3" required></div><div><label for="exercise-reps">Repeticiones</label><input id="exercise-reps" maxlength="20" value="6–8" placeholder="Ej. 6–8" required></div></div><label for="exercise-rest">Descanso entre series (segundos)</label><input id="exercise-rest" type="number" min="0" max="3600" value="90" required><button class="button secondary" type="submit">Añadir ejercicio</button></form></article></div>
-      <div id="routine-list" class="routine-list"></div>
-    </section>
-    <section class="view" id="view-entrenar" aria-labelledby="train-title" hidden>
-      <div class="page-heading"><div><p class="eyebrow">A POR ELLO</p><h1 id="train-title">Entrenamiento</h1><p class="muted">Registra el peso y las repeticiones de cada serie.</p></div></div>
-      <article class="panel workout-setup"><div class="form-row"><div><label for="train-routine">Rutina</label><select id="train-routine"></select></div><div><label for="train-day">Día</label><select id="train-day"></select></div></div><div class="timer-row"><div><span class="eyebrow">TIEMPO DE SESIÓN</span><strong id="timer-display" aria-live="off">00:00</strong></div><div class="button-row"><button class="button secondary small" id="timer-toggle" type="button">Iniciar temporizador</button><button class="button ghost small" id="timer-reset" type="button">Reiniciar</button></div></div><p class="hint">El temporizador es opcional; iniciar una sesión no empieza automáticamente el reloj.</p></article>
-      <div id="workout-content" class="workout-content"><div class="empty-state">Crea una rutina y añade ejercicios para empezar a entrenar.</div></div>
-    </section>
-    <section class="view" id="view-historial" aria-labelledby="history-title" hidden><div class="page-heading"><p class="eyebrow">TU CONSTANCIA CUENTA</p><h1 id="history-title">Historial</h1><p class="muted">Cada sesión queda guardada por separado.</p></div><div id="history-list" class="history-list"></div></section>
-    <section class="view" id="view-ajustes" aria-labelledby="settings-title" hidden>
-      <div class="page-heading"><p class="eyebrow">A TU MEDIDA</p><h1 id="settings-title">Ajustes</h1><p class="muted">Preferencias, objetivos y copias de seguridad.</p></div>
-      <div class="settings-grid"><article class="panel"><p class="eyebrow">PERFIL Y OBJETIVOS</p><h2>Tu semana</h2><form id="goals-form" class="form-stack"><label for="profile-name">Nombre o apodo</label><input id="profile-name" maxlength="40" placeholder="¿Cómo te llamamos?"><div class="form-row"><div><label for="goal-days">Días por semana</label><input id="goal-days" type="number" min="0" max="7" required></div><div><label for="goal-minutes">Minutos por semana</label><input id="goal-minutes" type="number" min="0" max="10080" required></div></div><button class="button primary" type="submit">Guardar objetivos</button></form></article><article class="panel"><p class="eyebrow">PREFERENCIAS</p><h2>Cómo lo ves</h2><form id="preferences-form" class="form-stack"><label for="unit-select">Unidad de peso</label><select id="unit-select"><option value="kg">Kilogramos (kg)</option><option value="lb">Libras (lb)</option></select><label for="theme-select">Tema</label><select id="theme-select"><option value="oscuro">Oscuro</option><option value="claro">Claro</option></select><button class="button secondary" type="submit">Guardar preferencias</button></form></article><article class="panel level-panel"><p class="eyebrow">NIVELES DE FUERZA</p><h2>Tus propios límites</h2><p class="muted">Los niveles se calculan con la fórmula de Epley (1RM estimada).</p><form id="level-form" class="form-stack"><label for="level-exercise">Ejercicio</label><input id="level-exercise" list="exercise-names" maxlength="60" placeholder="Ej. Press de banca" required><datalist id="exercise-names"></datalist><label for="level-thresholds">Límites de nivel (kg de 1RM estimada)</label><input id="level-thresholds" placeholder="Principiante:0, Normal:70, Dios:130" required><p class="hint">Escribe niveles separados por comas en formato Nombre:límite.</p><button class="button secondary" type="submit">Guardar límites</button></form><div id="level-list" class="level-list"></div></article><article class="panel backup-panel"><p class="eyebrow">TUS DATOS</p><h2>Copia de seguridad</h2><p class="muted">Descarga o restaura rutinas, sesiones, objetivos y preferencias en JSON. La importación sustituye los datos actuales.</p><div class="button-row"><button class="button secondary" id="export-button" type="button">Exportar JSON</button><button class="button ghost" id="import-button" type="button">Importar JSON</button><input id="import-file" type="file" accept="application/json,.json" hidden></div><button class="button danger" id="clear-button" type="button">Borrar todos mis datos</button><p class="privacy-callout compact">Los datos viven solo en este navegador y dispositivo. No se envían a ningún servidor ni se sincronizan con otros equipos.</p></article></div>
-    </section>
-  </main>
-  <footer class="footer"><span>fitday<span class="brand-dot">.</span></span><span>Hecho para avanzar, una serie a la vez.</span></footer>
+  </div>
+  <div class="toast-region" id="toast-region" aria-live="assertive" aria-atomic="true"></div>
+
+  <script src="js/app.js"></script>
 </body>
 </html>
