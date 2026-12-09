@@ -20,23 +20,22 @@ Aplicación web de entrenamiento creada con **HTML, CSS y JavaScript**, sin fram
 
 ## Estructura de archivos
 
+Todos los archivos de esta versión están en la raíz del repositorio para facilitar la subida desde GitHub web:
+
 ```text
 FitDay/
 ├── index.html
+├── styles.css
+├── app.js
 ├── manifest.webmanifest
+├── favicon.svg
+├── fitday-logo.svg
+├── fitday-symbol.svg
+├── gym-hero.webp
+├── fitday-brand-board.png
 ├── .nojekyll
 ├── README.md
-├── GUIA_PRUEBAS_Y_PUBLICACION.md
-├── assets/
-│   ├── favicon.svg
-│   ├── fitday-logo.svg
-│   ├── fitday-symbol.svg
-│   ├── gym-hero.webp
-│   └── fitday-brand-board.png
-├── css/
-│   └── styles.css
-└── js/
-    └── app.js
+└── GUIA_PRUEBAS_Y_PUBLICACION.md
 ```
 
 ## Cómo abrir FitDay en tu ordenador
