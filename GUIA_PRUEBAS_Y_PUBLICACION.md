@@ -1,45 +1,38 @@
 # FitDay — guía de pruebas y publicación
 
-## 1. Probar la aplicación
+## 1. Comprobación de las pantallas
 
-1. Abre https://alvarogarciacano1.github.io/Fitday/ en un navegador actualizado.
-2. Entra en **Rutinas** y crea una rutina de prueba con dos o más días.
-3. Añade ejercicios y abre uno de los días para iniciar el entrenamiento.
-4. Registra peso y repeticiones en varias series y guarda la sesión.
-5. Vuelve a iniciar ese ejercicio: debe aparecer el último registro y permitir copiar sus valores.
-6. Comprueba los apartados **Objetivos**, **Mi progreso** y **Temporizador**.
-7. Recarga la página y comprueba que tus datos siguen guardados.
-8. Repite la prueba en una ventana estrecha o en un móvil.
+- **Inicio:** comprueba que las estadísticas semanales y el volumen se actualizan después de guardar un entrenamiento.
+- **Rutinas:** crea una rutina, añade varios días y programa cada ejercicio con series, rango de repeticiones y segundos de descanso. Prueba editar el nombre de un día, duplicarlo y reordenar ejercicios.
+- **Entrenar:** inicia un día de rutina; deben aparecer las series planificadas. Introduce kilos y repeticiones, añade notas, guarda y vuelve a entrar para comprobar que se muestra el último registro.
+- **Objetivos:** cambia las metas semanales y comprueba que las barras y el mensaje de progreso se actualizan.
+- **Mi progreso:** consulta el historial, abre el detalle de las series y selecciona un ejercicio en la gráfica de evolución.
+- **Temporizador:** prueba los tiempos rápidos, una duración personalizada, iniciar, pausar y reiniciar. Desde un ejercicio programado, usa el botón de descanso para abrir el temporizador con los segundos establecidos.
+- **Perfil:** exporta una copia JSON y comprueba que la importación restaura las rutinas, la programación y los entrenamientos.
 
-La sesión que aparece marcada como **EJEMPLO** sirve para probar la consulta del último entrenamiento. No cuenta en los objetivos ni en las estadísticas de actividad real.
+La sesión marcada como **EJEMPLO** sirve para comprobar cómo se muestran los registros anteriores. No se contabiliza como actividad real en los objetivos ni en las estadísticas.
 
 ## 2. Archivos que forman la aplicación
 
 Los archivos principales están directamente en la raíz del repositorio:
 
-- `index.html`: estructura de la web.
-- `styles.css`: diseño y adaptación a pantallas.
-- `app.js`: navegación, rutinas, registros, estadísticas y temporizador.
+- `index.html`: estructura y navegación principal.
+- `styles.css`: diseño adaptable.
+- `app.js`: rutinas, programación, sesiones, estadísticas, objetivos y temporizador.
 - `manifest.webmanifest`: metadatos de instalación web.
 - `favicon.svg`, `fitday-symbol.svg`, `fitday-logo.svg`: identidad visual.
 - `gym-hero.webp` y `fitday-brand-board.png`: recursos gráficos.
 
-**Importante:** el archivo JavaScript que carga `index.html` es `app.js`.
-
 ## 3. Publicar o actualizar con GitHub Pages
 
-1. Abre el repositorio https://github.com/alvarogarciacano1/Fitday
-2. Sube los archivos nuevos o modificados manteniendo `index.html` en la raíz.
+1. Abre https://github.com/alvarogarciacano1/Fitday
+2. Comprueba que `index.html`, `styles.css` y `app.js` están en la raíz.
 3. Abre **Settings → Pages**.
 4. En **Build and deployment**, elige **Deploy from a branch**.
 5. Selecciona `main` y la carpeta `/(root)`.
-6. Pulsa **Save**.
-7. Comprueba la publicación en https://alvarogarciacano1.github.io/Fitday/
+6. Pulsa **Save** y espera a que el despliegue termine.
+7. Abre https://alvarogarciacano1.github.io/Fitday/ y recarga con Ctrl+F5.
 
-Cuando se actualizan archivos en `main`, GitHub Pages vuelve a publicar el sitio automáticamente.
+## 4. Almacenamiento
 
-## 4. Datos guardados
-
-FitDay utiliza `localStorage`. Los datos permanecen en el mismo navegador y dispositivo; no se sincronizan automáticamente con otros dispositivos. Utiliza la exportación JSON del perfil para guardar una copia de seguridad.
-
-Antes de entregar, prueba las funciones principales y comprueba que la página publicada se abre correctamente.
+FitDay guarda los datos en `localStorage` del navegador. Permanecen en ese navegador y dispositivo; no se sincronizan automáticamente con otros dispositivos. Utiliza el botón de perfil para exportar una copia JSON.
