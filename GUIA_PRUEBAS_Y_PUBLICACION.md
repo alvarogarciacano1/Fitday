@@ -1,30 +1,45 @@
 # FitDay — guía de pruebas y publicación
 
 ## 1. Probar la aplicación
-1. Descarga y descomprime el ZIP.
-2. Abre `index.html` con Chrome o Edge.
-3. Crea una rutina de prueba, añade ejercicios y registra pesos y repeticiones.
-4. Comprueba que al volver a entrenar aparece el último registro.
-5. Prueba objetivos, estadísticas, temporizador y exportación de datos.
 
-## 2. Subir a GitHub
-Esta versión está preparada con todos los archivos en la raíz para que la subida desde la web de GitHub sea sencilla.
-1. Abre tu repositorio `Fitday` en GitHub.
-2. Ve a **Add file → Upload files** (o al enlace **uploading an existing file** si está vacío).
-3. Descomprime este ZIP y entra en la carpeta resultante.
-4. Selecciona todo el contenido de la carpeta (Ctrl+A) y arrástralo al área de subida de GitHub.
-5. En **Commit changes**, escribe `Actualizar FitDay para GitHub Pages` y confirma en la rama `main`.
-6. Comprueba que `index.html`, `styles.css`, `app.js`, `favicon.svg`, `fitday-symbol.svg`, `gym-hero.webp` y `manifest.webmanifest` están directamente en la página principal del repositorio.
+1. Abre https://alvarogarciacano1.github.io/Fitday/ en un navegador actualizado.
+2. Entra en **Rutinas** y crea una rutina de prueba con dos o más días.
+3. Añade ejercicios y abre uno de los días para iniciar el entrenamiento.
+4. Registra peso y repeticiones en varias series y guarda la sesión.
+5. Vuelve a iniciar ese ejercicio: debe aparecer el último registro y permitir copiar sus valores.
+6. Comprueba los apartados **Objetivos**, **Mi progreso** y **Temporizador**.
+7. Recarga la página y comprueba que tus datos siguen guardados.
+8. Repite la prueba en una ventana estrecha o en un móvil.
 
-## 3. Activar GitHub Pages
-1. En tu repositorio, abre **Settings**.
-2. En la columna izquierda, entra en **Pages**.
-3. En **Build and deployment**, elige **Deploy from a branch**.
-4. En **Branch**, selecciona `main` y la carpeta `/(root)`.
-5. Pulsa **Save**.
-6. Espera a que termine el despliegue. En Pages aparecerá el enlace **Visit site**.
+La sesión que aparece marcada como **EJEMPLO** sirve para probar la consulta del último entrenamiento. No cuenta en los objetivos ni en las estadísticas de actividad real.
 
-El enlace para este repositorio tendrá esta forma: `https://alvarogarciacano1.github.io/Fitday/`.
+## 2. Archivos que forman la aplicación
 
-## 4. Comprobación final
-Abre el enlace público y revisa que se ven los estilos, el logotipo y las pantallas. Prueba crear una rutina, guardar un entrenamiento y recargar la página. Los datos se guardan en el almacenamiento local del navegador, no se sincronizan entre dispositivos.
+Los archivos principales están directamente en la raíz del repositorio:
+
+- `index.html`: estructura de la web.
+- `styles.css`: diseño y adaptación a pantallas.
+- `app.js`: navegación, rutinas, registros, estadísticas y temporizador.
+- `manifest.webmanifest`: metadatos de instalación web.
+- `favicon.svg`, `fitday-symbol.svg`, `fitday-logo.svg`: identidad visual.
+- `gym-hero.webp` y `fitday-brand-board.png`: recursos gráficos.
+
+**Importante:** el archivo JavaScript que carga `index.html` es `app.js`.
+
+## 3. Publicar o actualizar con GitHub Pages
+
+1. Abre el repositorio https://github.com/alvarogarciacano1/Fitday
+2. Sube los archivos nuevos o modificados manteniendo `index.html` en la raíz.
+3. Abre **Settings → Pages**.
+4. En **Build and deployment**, elige **Deploy from a branch**.
+5. Selecciona `main` y la carpeta `/(root)`.
+6. Pulsa **Save**.
+7. Comprueba la publicación en https://alvarogarciacano1.github.io/Fitday/
+
+Cuando se actualizan archivos en `main`, GitHub Pages vuelve a publicar el sitio automáticamente.
+
+## 4. Datos guardados
+
+FitDay utiliza `localStorage`. Los datos permanecen en el mismo navegador y dispositivo; no se sincronizan automáticamente con otros dispositivos. Utiliza la exportación JSON del perfil para guardar una copia de seguridad.
+
+Antes de entregar, prueba las funciones principales y comprueba que la página publicada se abre correctamente.
