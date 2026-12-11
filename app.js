@@ -401,8 +401,41 @@
         <article class="goal-card"><div class="goal-card-top"><h3>MINUTOS DE EJERCICIO</h3><span class="stat-icon">◷</span></div><div class="goal-value">${minutes}<span style="font-size:12px;color:#8da397;font-weight:600"> / ${state.goals.weeklyMinutes} min</span></div><div class="goal-caption">${minutePct}% de tu objetivo semanal</div><div class="goal-progress progress-track"><div class="progress-fill" style="width:${minutePct}%"></div></div></article>
         <article class="goal-card"><div class="goal-card-top"><h3>SESIONES COMPLETADAS</h3><span class="stat-icon">✚</span></div><div class="goal-value">${sessions}<span style="font-size:12px;color:#8da397;font-weight:600"> / ${state.goals.weeklySessions} sesiones</span></div><div class="goal-caption">${sessionPct}% de tu objetivo semanal</div><div class="goal-progress progress-track"><div class="progress-fill" style="width:${sessionPct}%"></div></div></article>
       </div>
+      <section class="panel goal-next-step" style="margin-top:15px">
+        <div class="goal-next-icon">◎</div><div><strong>${minutes >= state.goals.weeklyMinutes && sessions >= state.goals.weeklySessions ? 'Objetivos semanales completados' : 'Tu siguiente objetivo'}</strong>
+        <p>${minutes >= state.goals.weeklyMinutes && sessions >= state.goals.weeklySessions ? 'Has alcanzado tus dos metas semanales. Mantén el hábito y prioriza la recuperación.' : `Te quedan ${Math.max(0, state.goals.weeklyMinutes - minutes)} minutos y ${Math.max(0, state.goals.weeklySessions - sessions)} sesiones para completar tus objetivos semanales.`}</p></div>
+      </section>
       <section class="panel" style="margin-top:15px"><div class="panel-head"><div><h3>Personaliza tus metas</h3><p>Puedes cambiarlas cuando quieras; el progreso se recalcula automáticamente.</p></div><span class="tag">AJUSTABLE</span></div><form id="goals-form"><div class="goal-form"><div class="field"><label for="goal-minutes">Minutos de ejercicio por semana</label><input class="input" id="goal-minutes" name="minutes" type="number" min="1" max="10080" value="${state.goals.weeklyMinutes}" required><span class="field-hint">Ejemplo: 150 minutos semanales.</span></div><div class="field"><label for="goal-sessions">Entrenamientos por semana</label><input class="input" id="goal-sessions" name="sessions" type="number" min="1" max="14" value="${state.goals.weeklySessions}" required><span class="field-hint">Ejemplo: 3 o 4 sesiones semanales.</span></div></div><div class="form-actions"><button class="button primary" type="submit">Guardar objetivos</button></div></form></section>
       <section class="panel" style="margin-top:15px"><div class="panel-head"><div><h3>Tu semana</h3><p>Minutos registrados por día</p></div></div>${renderChart(weeklyMinutesByDay())}</section>`;
+  }
+
+  function renderExerciseTrend(exerciseName) {
+    if (!exerciseName) return '<div class="empty-state"><h3>Aún no hay datos de ejercicios</h3><p>Guarda tu primer entrenamiento y aquí aparecerá la evolución de tus cargas.</p></div>';
+    const points = state.sessions.filter((session) => !session.isDemo).sort((a, b) => sessionTime(a) - sessionTime(b)).map((session) => {
+      const entry = (session.entries || []).find((item) => item.name.toLocaleLowerCase() === exerciseName.toLocaleLowerCase());
+      if (!entry?.sets?.length) return null;
+      const bestWeight = Math.max(...entry.sets.map((set) => Number(set.weight) || 0));
+      const totalReps = entry.sets.reduce((sum, set) => sum + (Number(set.reps) || 0), 0);
+      return { date: session.date, weight: bestWeight, totalReps };
+    }).filter(Boolean);
+    if (!points.length) return '<div class="empty-state compact-empty"><h3>Sin registros todavía</h3><p>Cuando guardes una sesión con este ejercicio, la gráfica mostrará el peso más alto utilizado.</p></div>';
+    const width = 660, height = 220, left = 44, right = 22, top = 20, bottom = 38;
+    const min = Math.min(0, ...points.map((point) => point.weight));
+    const max = Math.max(1, ...points.map((point) => point.weight));
+    const range = Math.max(1, max - min);
+    const coords = points.map((point, index) => ({
+      x: points.length === 1 ? width / 2 : left + index * (width - left - right) / (points.length - 1),
+      y: height - bottom - ((point.weight - min) / range) * (height - top - bottom),
+      ...point
+    }));
+    const path = coords.map((point, index) => `${index ? 'L' : 'M'} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' ');
+    return `<div class="trend-summary"><div><strong>${max.toLocaleString('es-ES')} kg</strong><small>Mayor peso registrado</small></div><div><strong>${points.length}</strong><small>Sesiones con este ejercicio</small></div><div><strong>${points[points.length - 1].totalReps}</strong><small>Repeticiones en la última sesión</small></div></div>
+      <div class="trend-chart-wrap"><svg class="trend-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Evolución del peso de ${esc(exerciseName)}">
+        ${[0,1,2,3].map((step) => { const y = top + step * (height - top - bottom) / 3; return `<line x1="${left}" y1="${y}" x2="${width-right}" y2="${y}" class="trend-gridline"/><text x="5" y="${y+4}" class="trend-axis-label">${(max - step * (max-min)/3).toFixed(0)} kg</text>`; }).join('')}
+        <path d="${path}" class="trend-line"/>
+        ${coords.map((point) => `<circle cx="${point.x}" cy="${point.y}" r="5" class="trend-point"><title>${formatDate(point.date)} · ${point.weight} kg</title></circle>`).join('')}
+        ${coords.filter((point,index) => index===0 || index===coords.length-1 || index===Math.floor(coords.length/2)).map((point) => `<text x="${point.x}" y="${height-10}" text-anchor="middle" class="trend-axis-label">${esc(formatDate(point.date,{day:'2-digit',month:'short'}))}</text>`).join('')}
+      </svg></div>`;
   }
 
   function renderProgress() {
@@ -411,6 +444,7 @@
     const totalMinutes = getTotalMinutes(realSessions);
     const allTimeRealSessions = state.sessions.filter((session) => !session.isDemo);
     const allNames = [...new Set(allTimeRealSessions.flatMap((session) => (session.entries || []).map((entry) => entry.name)))];
+    if (!allNames.includes(progressExercise)) progressExercise = allNames[0] || '';
     const records = allNames.map((name) => {
       const best = bestHistoricalSet(name);
       const rank = rankFor(name, best ? [best] : []);
@@ -428,6 +462,12 @@
         ${statCard('EJERCICIOS', allNames.length, 'Con al menos un registro', '✦')}
         ${statCard('RUTINAS', state.routines.length, 'Planes guardados', '▦')}
       </div>
+      <section class="panel exercise-progress-panel" style="margin-top:16px">
+        <div class="panel-head"><div><h3>Evolución por ejercicio</h3><p>Compara el peso más alto que has utilizado en cada sesión.</p></div>
+          <div class="field trend-select-field"><label for="progress-exercise">Ejercicio</label><select class="select" id="progress-exercise" ${allNames.length ? '' : 'disabled'}>${allNames.map((name) => `<option value="${esc(name)}" ${name === progressExercise ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select></div>
+        </div>
+        ${renderExerciseTrend(progressExercise)}
+      </section>
       <div class="grid two" style="margin-top:16px;align-items:start">
         <section class="panel"><div class="panel-head"><div><h3>Historial de entrenamientos</h3><p>Las sesiones más recientes aparecen primero.</p></div><div class="range-tabs"><button class="range-tab ${progressRange === 'week' ? 'active' : ''}" data-action="progress-range" data-range="week">Semana</button><button class="range-tab ${progressRange === 'month' ? 'active' : ''}" data-action="progress-range" data-range="month">Mes</button><button class="range-tab ${progressRange === 'all' ? 'active' : ''}" data-action="progress-range" data-range="all">Todo</button></div></div>${history}</section>
         <section class="panel"><div class="panel-head"><div><h3>Rangos de fuerza</h3><p>Ejemplo inicial de Press banca; cada ejercicio se ajusta aparte</p></div><span class="tag lime">e1RM</span></div>
@@ -442,7 +482,9 @@
       <div class="timer-layout">
         <section class="panel timer-panel"><p class="eyebrow" style="color:var(--lime)">TEMPORIZADOR DE ENTRENAMIENTO</p><div class="timer-ring"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="ring-bg" cx="100" cy="100" r="90"></circle><circle id="timer-ring-value" class="ring-value" cx="100" cy="100" r="90"></circle></svg><div><div class="timer-display" id="timer-display">${formatTimer(timer.remaining)}</div><div class="timer-unit">MINUTOS : SEGUNDOS</div></div></div>
           <div class="timer-presets"><button class="timer-preset ${timer.total === 60 ? 'active' : ''}" data-action="timer-preset" data-seconds="60">1 min</button><button class="timer-preset ${timer.total === 300 ? 'active' : ''}" data-action="timer-preset" data-seconds="300">5 min</button><button class="timer-preset ${timer.total === 900 ? 'active' : ''}" data-action="timer-preset" data-seconds="900">15 min</button><button class="timer-preset ${timer.total === 1500 ? 'active' : ''}" data-action="timer-preset" data-seconds="1500">25 min</button><button class="timer-preset ${timer.total === 2700 ? 'active' : ''}" data-action="timer-preset" data-seconds="2700">45 min</button></div>
-          <div class="timer-controls"><button class="button primary" data-action="timer-toggle">${timer.running ? 'Ⅱ Pausar' : '▶ Iniciar'}</button><button class="button secondary" data-action="timer-reset">↺ Reiniciar</button></div><p class="timer-help">Elige un tiempo, pulsa iniciar y deja que FitDay lleve la cuenta. El temporizador continúa aunque cambies de pantalla.</p>
+          <div class="timer-controls"><button class="button primary" data-action="timer-toggle">${timer.running ? 'Ⅱ Pausar' : '▶ Iniciar'}</button><button class="button secondary" data-action="timer-reset">↺ Reiniciar</button></div>
+          <form id="timer-custom-form" class="timer-custom-form"><label for="timer-custom-minutes">Tiempo personalizado</label><div class="form-row"><input class="input" id="timer-custom-minutes" name="minutes" type="number" min="0" max="180" value="${Math.floor(timer.total/60)}" required><span>min</span><input class="input" name="seconds" type="number" min="0" max="59" value="${timer.total%60}" required><span>seg</span><button class="button secondary small" type="submit">Aplicar</button></div></form>
+          <p class="timer-help">Elige un tiempo, pulsa iniciar y deja que FitDay lleve la cuenta. El temporizador continúa aunque cambies de pantalla.</p>
         </section>
         <section class="panel"><div class="panel-head"><div><h3>Cómo aprovecharlo</h3><p>Ideas para organizar tus descansos</p></div></div><div class="quick-list"><div class="quick-row"><span class="quick-emoji">⚡</span><div class="quick-row-main"><strong>Descanso breve</strong><small>1–2 minutos entre series ligeras, según cómo te encuentres.</small></div><button class="text-link" data-action="timer-preset" data-seconds="60">1 min</button></div><div class="quick-row"><span class="quick-emoji">◷</span><div class="quick-row-main"><strong>Descanso largo</strong><small>3–5 minutos si necesitas recuperar más entre series exigentes.</small></div><button class="text-link" data-action="timer-preset" data-seconds="300">5 min</button></div><div class="quick-row"><span class="quick-emoji">◎</span><div class="quick-row-main"><strong>Trabajo por bloques</strong><small>15 o 25 minutos para una actividad continua o una rutina breve.</small></div><button class="text-link" data-action="timer-preset" data-seconds="1500">25 min</button></div></div><div class="divider"></div><p class="tiny-note" style="line-height:1.6">Los tiempos son orientativos. Ajusta el descanso a tu ejercicio, intensidad, técnica y sensaciones.</p></section>
       </div>`;
@@ -534,6 +576,27 @@
   function showAddDayModal(routineId) {
     showModal('Añadir día a la rutina', `<form id="day-form" data-routine="${routineId}"><div class="field"><label for="day-name">Nombre del día</label><input id="day-name" class="input" name="name" placeholder="Ej. Miércoles · Espalda" maxlength="50" required></div><div class="form-actions"><button class="button ghost" type="button" data-action="close-modal">Cancelar</button><button class="button primary" type="submit">Añadir día</button></div></form>`);
   }
+  function showExercisePlanModal(routineId, dayId, exerciseName) {
+    const plan = getExercisePlan(routineId, dayId, exerciseName);
+    const key = exercisePlanKey(routineId, dayId, exerciseName);
+    showModal(`Programar · ${exerciseName}`, `<form id="exercise-plan-form" data-plan-key="${esc(key)}">
+      <p class="tiny-note" style="line-height:1.6;margin:0 0 14px">Ajusta cómo quieres trabajar este ejercicio. Estos valores se usarán automáticamente al iniciar el día de la rutina.</p>
+      <div class="form-grid">
+        <div class="field"><label for="plan-sets">Número de series</label><input class="input" id="plan-sets" name="sets" type="number" min="1" max="12" value="${plan.sets}" required></div>
+        <div class="field"><label for="plan-reps">Rango de repeticiones</label><input class="input" id="plan-reps" name="repRange" value="${esc(plan.repRange)}" placeholder="8-12" required></div>
+        <div class="field"><label for="plan-rest">Descanso en segundos</label><input class="input" id="plan-rest" name="restSeconds" type="number" min="0" max="600" step="15" value="${plan.restSeconds}" required></div>
+      </div>
+      <div class="form-actions"><button class="button ghost" type="button" data-action="close-modal">Cancelar</button><button class="button primary" type="submit">Guardar configuración</button></div>
+    </form>`);
+  }
+  function showRenameRoutineModal(routineId) {
+    const routine = state.routines.find((item) => item.id === routineId);
+    if (!routine) return;
+    showModal('Editar nombre de rutina', `<form id="rename-routine-form" data-routine="${routine.id}">
+      <div class="field"><label for="rename-routine">Nombre de la rutina</label><input class="input" id="rename-routine" name="name" maxlength="60" value="${esc(routine.name)}" required></div>
+      <div class="form-actions"><button class="button ghost" type="button" data-action="close-modal">Cancelar</button><button class="button primary" type="submit">Guardar nombre</button></div>
+    </form>`);
+  }
   function showRankModal(exerciseName) {
     const limits = thresholdsFor(exerciseName) || DEFAULT_THRESHOLDS;
     showModal(`Rangos · ${exerciseName}`, `<form id="rank-form" data-exercise="${esc(exerciseName)}"><p class="tiny-note" style="line-height:1.6;margin:0 0 13px">Define el e1RM estimado (kg) a partir del que comienza cada nivel para este ejercicio. Los valores deben ir de menor a mayor.</p><div class="form-grid">${['Normal', 'Fuerte', 'Élite', 'Supremo', 'Dios'].map((name, i) => `<div class="field"><label for="rank-${i}">${name} · desde (kg e1RM)</label><input class="input" type="number" id="rank-${i}" name="r${i}" min="0" max="1000" step="0.5" value="${limits[i]}" required></div>`).join('')}</div><div class="form-actions"><button class="button ghost" type="button" data-action="close-modal">Cancelar</button><button class="button primary" type="submit">Guardar rangos</button></div></form>`);
@@ -564,6 +627,23 @@
       if (!routine || !name) return;
       routine.days.push({ id: uid(), name, exercises: [] });
       saveState(); closeModal(); render(); showToast('Día añadido a la rutina.');
+    } else if (id === 'rename-routine-form') {
+      event.preventDefault();
+      const routine = state.routines.find((item) => item.id === form.dataset.routine);
+      const name = String(new FormData(form).get('name') || '').trim();
+      if (!routine || !name) return showToast('Escribe un nombre válido para la rutina.', 'error');
+      routine.name = name;
+      saveState(); closeModal(); render(); showToast('Nombre de rutina actualizado.');
+    } else if (id === 'timer-custom-form') {
+      event.preventDefault();
+      const data = new FormData(form);
+      const minutes = Number(data.get('minutes'));
+      const seconds = Number(data.get('seconds'));
+      if (!Number.isInteger(minutes) || minutes < 0 || minutes > 180 || !Number.isInteger(seconds) || seconds < 0 || seconds > 59 || minutes * 60 + seconds < 1) {
+        return showToast('Introduce un tiempo entre 1 segundo y 3 horas.', 'error');
+      }
+      stopTimer(); timer.total = minutes * 60 + seconds; timer.remaining = timer.total; render();
+      showToast('Temporizador personalizado preparado.');
     } else if (id === 'rank-form') {
       event.preventDefault();
       const formData = new FormData(form);
@@ -608,13 +688,38 @@
       selectedRoutineId = button.dataset.id;
       setTab('routines');
       window.setTimeout(() => $('.routine-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 40);
+    } else if (action === 'rename-routine') showRenameRoutineModal(button.dataset.id);
+    else if (action === 'configure-exercise') showExercisePlanModal(button.dataset.routine, button.dataset.day, button.dataset.exercise);
+    else if (action === 'duplicate-routine') {
+      const original = state.routines.find((item) => item.id === button.dataset.id);
+      if (!original) return;
+      const copy = { id: uid(), name: `${original.name} (copia)`, days: original.days.map((day) => ({ id: uid(), name: day.name, exercises: [...day.exercises] })) };
+      original.days.forEach((day, index) => {
+        const newDay = copy.days[index];
+        day.exercises.forEach((exercise) => {
+          state.exercisePlans[exercisePlanKey(copy.id, newDay.id, exercise)] = { ...getExercisePlan(original.id, day.id, exercise) };
+        });
+      });
+      state.routines.push(copy); selectedRoutineId = copy.id; saveState(); render();
+      showToast('Rutina duplicada con sus ejercicios y configuraciones.');
+    } else if (action === 'delete-day') {
+      const routine = state.routines.find((item) => item.id === button.dataset.routine);
+      const day = routine?.days.find((item) => item.id === button.dataset.day);
+      if (!routine || !day) return;
+      if (!window.confirm(`¿Eliminar el día “${day.name}” y su programación? El historial de entrenamientos se conservará.`)) return;
+      routine.days = routine.days.filter((item) => item.id !== day.id);
+      if (!routine.days.length) routine.days.push({ id: uid(), name: 'Día 1', exercises: [] });
+      saveState(); render(); showToast('Día eliminado. El historial se ha conservado.');
     } else if (action === 'remove-day-exercise') {
       const routine = state.routines.find((item) => item.id === button.dataset.routine);
       const day = routine?.days.find((item) => item.id === button.dataset.day);
       const index = Number(button.dataset.exerciseIndex);
       if (!day || !day.exercises[index]) return;
       if (!window.confirm(`¿Quitar “${day.exercises[index]}” de este día?`)) return;
-      day.exercises.splice(index, 1); saveState(); render(); showToast('Ejercicio quitado de la rutina.');
+      const exerciseName = day.exercises[index];
+      day.exercises.splice(index, 1);
+      delete state.exercisePlans[exercisePlanKey(routine.id, day.id, exerciseName)];
+      saveState(); render(); showToast('Ejercicio quitado de la rutina.');
     } else if (action === 'delete-routine') {
       const routine = state.routines.find((item) => item.id === button.dataset.id);
       if (!routine || !window.confirm(`¿Eliminar la rutina “${routine.name}”? Los entrenamientos guardados no se borrarán.`)) return;
@@ -660,7 +765,7 @@
       const name = input?.value.trim();
       if (!name) return showToast('Escribe el nombre del ejercicio.', 'error');
       if (draft.exercises.some((item) => item.name.toLowerCase() === name.toLowerCase())) return showToast('Ese ejercicio ya está en la sesión.', 'error');
-      draft.exercises.push({ id: uid(), name, sets: [{ weight: '', reps: '' }, { weight: '', reps: '' }, { weight: '', reps: '' }] });
+      draft.exercises.push({ id: uid(), name, targetReps: '8-12', restSeconds: 90, sets: [{ weight: '', reps: '' }, { weight: '', reps: '' }, { weight: '', reps: '' }] });
       render();
     } else if (action === 'cancel-workout') {
       if (window.confirm('¿Cancelar esta sesión? Los datos que no hayas guardado se perderán.')) { draft = null; render(); }
@@ -745,6 +850,11 @@
   });
   $('#profile-button').addEventListener('click', showProfileModal);
   document.addEventListener('change', async (event) => {
+    if (event.target.id === 'progress-exercise') {
+      progressExercise = event.target.value;
+      render();
+      return;
+    }
     if (event.target.id !== 'import-data-file' || !event.target.files?.[0]) return;
     try {
       const text = await event.target.files[0].text();
