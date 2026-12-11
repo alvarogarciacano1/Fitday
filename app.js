@@ -408,6 +408,7 @@
     });
   }
   function renderExerciseCard(exercise, index) {
+    const restSeconds = Number.isFinite(Number(exercise.restSeconds)) ? Number(exercise.restSeconds) : 90;
     const previous = getLastEntry(exercise.name);
     const rank = rankFor(exercise.name, exercise.sets.filter((set) => set.weight !== '' && set.reps !== ''));
     const sets = exercise.sets.map((set, setIndex) => `
@@ -416,11 +417,11 @@
     const suggested = previous ? 'Intenta igualar o superar esas repeticiones con una técnica controlada. Cuando completes el rango previsto en todas las series, puedes probar un aumento pequeño.' : 'Guarda tus series de hoy. En la próxima sesión verás aquí el peso y las repeticiones que registraste.';
     const badgeText = !rank.configured ? '⚙ Configurar rango' : (rank.best ? `${rank.icon} ${rank.name}` : 'Sin calcular');
     return `<article class="exercise-card" data-exercise-index="${index}">
-      <div class="exercise-card-head"><div><h3>${esc(exercise.name)}</h3><p>Objetivo: ${esc(exercise.targetReps || 'repeticiones libres')} reps · Descanso: ${Number(exercise.restSeconds) || 90}s · Registra cada serie</p></div><span class="rank-badge" data-rank-badge style="color:${rank.color};border-color:${rank.color}55;background:${rank.color}12">${badgeText}</span></div>
+      <div class="exercise-card-head"><div><h3>${esc(exercise.name)}</h3><p>Objetivo: ${esc(exercise.targetReps || 'repeticiones libres')} reps · Descanso: ${restSeconds}s · Registra cada serie</p></div><span class="rank-badge" data-rank-badge style="color:${rank.color};border-color:${rank.color}55;background:${rank.color}12">${badgeText}</span></div>
       <div class="last-performance"><strong>La última vez:</strong> ${previousText}<br><span class="muted">Pulsa “Copiar última sesión” para rellenar las series como punto de partida.</span></div>
       <div class="sets-header"><span>SERIE</span><span>PESO (KG)</span><span>REPETICIONES</span><span></span></div>
       ${sets}
-      <div class="exercise-card-foot"><button class="text-link" data-action="add-set" data-exercise-index="${index}">＋ Añadir serie</button><button class="button ghost small" data-action="copy-prev" data-exercise-index="${index}" ${previous ? '' : 'disabled'}>↺ Copiar última sesión</button><button class="button ghost small" data-action="timer-preset" data-seconds="${Number(exercise.restSeconds) || 90}" data-open-timer="true">◷ Descanso ${Number(exercise.restSeconds) || 90}s</button></div>
+      <div class="exercise-card-foot"><button class="text-link" data-action="add-set" data-exercise-index="${index}">＋ Añadir serie</button><button class="button ghost small" data-action="copy-prev" data-exercise-index="${index}" ${previous ? '' : 'disabled'}>↺ Copiar última sesión</button><button class="button ghost small" data-action="timer-preset" data-seconds="${restSeconds}" data-open-timer="true">◷ Descanso ${restSeconds}s</button></div>
       <div class="recommendation">${suggested}</div>
       <div class="field exercise-note-field"><label for="exercise-note-${index}">Notas de este ejercicio (opcional)</label><textarea class="textarea" id="exercise-note-${index}" data-exercise-note rows="2" placeholder="Ej. Mantener técnica y controlar la bajada…">${esc(exercise.note || '')}</textarea></div>
       <div class="form-row" style="justify-content:flex-end;margin-top:8px"><button class="text-link" data-action="edit-ranks" data-exercise="${esc(exercise.name)}">Ajustar rangos de este ejercicio</button></div>
