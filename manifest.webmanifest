@@ -6,5 +6,5 @@
   "display": "standalone",
   "background_color": "#101d1a",
   "theme_color": "#101d1a",
-  "icons": [{"src": "assets/fitday-symbol.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}]
+  "icons": [{"src": "./fitday-symbol.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}]
 }
