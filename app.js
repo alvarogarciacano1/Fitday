@@ -86,7 +86,8 @@
           ]
         }
       ],
-      rankThresholds: { 'Press banca': [...DEFAULT_THRESHOLDS] }
+      rankThresholds: { 'Press banca': [...DEFAULT_THRESHOLDS] },
+      exercisePlans: {}
     };
   }
 
@@ -98,7 +99,8 @@
       goals: { ...base.goals, ...(raw.goals || {}) },
       routines: Array.isArray(raw.routines) ? raw.routines : base.routines,
       sessions: Array.isArray(raw.sessions) ? raw.sessions : [],
-      rankThresholds: { ...base.rankThresholds, ...(raw.rankThresholds || {}) }
+      rankThresholds: { ...base.rankThresholds, ...(raw.rankThresholds || {}) },
+      exercisePlans: { ...(raw.exercisePlans || {}) }
     };
   }
   function loadState() {
@@ -186,6 +188,21 @@
   function newestFirst(a, b) {
     return sessionTime(b) - sessionTime(a);
   }
+  function exercisePlanKey(routineId, dayId, exerciseName) {
+    return `${routineId}::${dayId}::${String(exerciseName).trim().toLocaleLowerCase()}`;
+  }
+  function getExercisePlan(routineId, dayId, exerciseName) {
+    const saved = state.exercisePlans[exercisePlanKey(routineId, dayId, exerciseName)] || {};
+    return {
+      sets: Math.min(12, Math.max(1, Number(saved.sets) || 3)),
+      repRange: String(saved.repRange || '8-12'),
+      restSeconds: Math.min(600, Math.max(0, Number(saved.restSeconds ?? 90)))
+    };
+  }
+  function trainingVolume(sessions) {
+    return sessions.reduce((sum, session) => sum + (session.entries || []).reduce((entrySum, entry) =>
+      entrySum + (entry.sets || []).reduce((setSum, set) => setSum + (Number(set.weight) || 0) * (Number(set.reps) || 0), 0), 0), 0);
+  }
   function getLastEntry(exerciseName) {
     const sorted = [...state.sessions].sort(newestFirst);
     for (const session of sorted) {
@@ -261,6 +278,7 @@
     const week = getCurrentWeekSessions();
     const minutes = getTotalMinutes(week);
     const sessions = getSessionCount(week);
+    const volume = trainingVolume(week);
     const recent = [...state.sessions].sort(newestFirst)[0];
     const minutePct = percent(minutes, state.goals.weeklyMinutes);
     const sessionPct = percent(sessions, state.goals.weeklySessions);
@@ -280,6 +298,7 @@
         ${statCard('ENTRENAMIENTOS', sessions, `<strong>${sessionPct}%</strong> de ${state.goals.weeklySessions} sesiones`, '✚', sessionPct)}
         ${statCard('RUTINAS CREADAS', state.routines.length, 'Planes para organizar tu semana', '▦')}
         ${statCard('EJERCICIOS REGISTRADOS', new Set(state.sessions.filter((s) => !s.isDemo).flatMap((s) => (s.entries || []).map((e) => e.name))).size, 'Movimientos con historial', '↗')}
+        ${statCard('VOLUMEN SEMANAL', `${Math.round(volume).toLocaleString('es-ES')} kg`, 'Peso × repeticiones anotados', '⬆')}
       </section>
       <div class="grid two" style="margin-top:16px">
         <section class="panel"><div class="panel-head"><div><h3>Tu actividad semanal</h3><p>Minutos de entrenamiento por día</p></div><span class="tag lime">ESTA SEMANA</span></div>${renderChart(chart)}<div class="divider"></div><div class="form-row" style="justify-content:space-between"><span class="tiny-note">Objetivo semanal</span><strong style="font-size:11px;color:var(--lime)">${minutes} / ${state.goals.weeklyMinutes} min</strong></div><div class="progress-track"><div class="progress-fill" style="width:${minutePct}%"></div></div></section>
@@ -301,26 +320,56 @@
     if (selected) selectedRoutineId = selected.id;
     const cards = state.routines.map((routine, index) => `
       <article class="routine-card">
-        <div class="routine-visual"><span>${index === 0 ? 'PLAN RECOMENDADO' : 'TU PLAN DE ENTRENAMIENTO'}</span></div>
-        <div><h3>${esc(routine.name)}</h3><p>${routine.days.length} días organizados · ${routine.days.reduce((n, d) => n + d.exercises.length, 0)} ejercicios</p></div>
+        <div class="routine-visual"><span>${index === 0 ? 'PLAN DE ENTRENAMIENTO' : 'RUTINA PERSONALIZADA'}</span></div>
+        <div><h3>${esc(routine.name)}</h3><p>${routine.days.length} días · ${routine.days.reduce((n, d) => n + d.exercises.length, 0)} ejercicios planificados</p></div>
         <div class="routine-days">${routine.days.slice(0, 6).map((day) => `<span class="day-pill">${esc(day.name.split('·')[0].trim())}</span>`).join('')}</div>
-        <div class="routine-actions"><button class="button ${routine.id === selected?.id ? 'primary' : 'secondary'} small" data-action="open-routine" data-id="${routine.id}">Ver rutina</button><button class="button ghost small" data-action="delete-routine" data-id="${routine.id}">Eliminar</button></div>
+        <div class="routine-actions">
+          <button class="button ${routine.id === selected?.id ? 'primary' : 'secondary'} small" data-action="open-routine" data-id="${routine.id}">Abrir rutina</button>
+          <button class="button ghost small" data-action="duplicate-routine" data-id="${routine.id}">Duplicar</button>
+          <button class="button ghost small" data-action="delete-routine" data-id="${routine.id}">Eliminar</button>
+        </div>
       </article>`).join('');
     const detail = selected ? `
       <section class="routine-detail panel">
-        <div class="routine-detail-head"><div><h3>${esc(selected.name)}</h3><p>Selecciona un día para revisar los ejercicios o iniciar tu sesión.</p></div><button class="button secondary small" data-action="add-day" data-id="${selected.id}">＋ Añadir día</button></div>
+        <div class="routine-detail-head">
+          <div><p class="eyebrow">PLAN SELECCIONADO</p><h3>${esc(selected.name)}</h3><p>Configura las series, el rango de repeticiones y el descanso de cada ejercicio antes de entrenar.</p></div>
+          <div class="routine-actions"><button class="button secondary small" data-action="rename-routine" data-id="${selected.id}">Editar nombre</button><button class="button secondary small" data-action="add-day" data-id="${selected.id}">＋ Añadir día</button></div>
+        </div>
         <div class="day-grid">${selected.days.map((day) => `
-          <article class="day-card"><div class="day-card-head"><div><h4>${esc(day.name)}</h4><small>${day.exercises.length} ejercicios</small></div><span class="tag lime">DÍA DE RUTINA</span></div>
-            <div class="exercise-list">${day.exercises.length ? day.exercises.map((exercise, exerciseIndex) => `<div class="exercise-line"><span>✦ ${esc(exercise)} <small style="color:#82998d">· ${getLastEntry(exercise) ? 'Con historial' : 'Sin historial'}</small></span><button class="text-link danger-text" title="Quitar ejercicio de este día" data-action="remove-day-exercise" data-routine="${selected.id}" data-day="${day.id}" data-exercise-index="${exerciseIndex}">×</button></div>`).join('') : '<p class="tiny-note">Todavía no has añadido ejercicios a este día.</p>'}</div>
-            <form class="inline-add" data-form="add-day-exercise" data-routine="${selected.id}" data-day="${day.id}"><input class="input" name="exercise" placeholder="Añadir ejercicio…" aria-label="Nuevo ejercicio para ${esc(day.name)}" required><button class="button secondary small" type="submit">Añadir</button></form>
-            <div class="day-card-foot"><button class="button primary small full" data-action="start-day" data-routine="${selected.id}" data-day="${day.id}">Empezar este día&nbsp; →</button></div>
+          <article class="day-card">
+            <div class="day-card-head"><div><h4>${esc(day.name)}</h4><small>${day.exercises.length} ejercicios · ${day.exercises.reduce((total, ex) => total + getExercisePlan(selected.id, day.id, ex).sets, 0)} series planificadas</small></div><span class="tag lime">DÍA DE RUTINA</span></div>
+            <div class="exercise-list">${day.exercises.length ? day.exercises.map((exercise, exerciseIndex) => {
+              const plan = getExercisePlan(selected.id, day.id, exercise);
+              const last = getLastEntry(exercise);
+              return `<div class="routine-exercise-row">
+                <div class="routine-exercise-main"><strong>${esc(exercise)}</strong><small>${plan.sets} series · ${esc(plan.repRange)} reps · ${plan.restSeconds}s descanso · ${last ? 'con historial' : 'sin historial'}</small></div>
+                <div class="routine-exercise-actions">
+                  <button class="text-link" title="Configurar ejercicio" data-action="configure-exercise" data-routine="${selected.id}" data-day="${day.id}" data-exercise="${esc(exercise)}">Ajustar</button>
+                  <button class="text-link danger-text" title="Quitar ejercicio" data-action="remove-day-exercise" data-routine="${selected.id}" data-day="${day.id}" data-exercise-index="${exerciseIndex}">×</button>
+                </div>
+              </div>`;
+            }).join('') : '<div class="empty-state compact-empty"><p>Aún no hay ejercicios en este día. Añade el primero en el formulario inferior.</p></div>'}</div>
+            <form class="routine-settings-form" data-form="add-day-exercise" data-routine="${selected.id}" data-day="${day.id}">
+              <div class="field"><label>Ejercicio</label><input class="input" name="exercise" list="exercise-catalog-routines" placeholder="Ej. Press banca o sentadilla" maxlength="60" required></div>
+              <div class="form-grid routine-plan-fields">
+                <div class="field"><label>Series</label><input class="input" name="sets" type="number" min="1" max="12" value="3" required></div>
+                <div class="field"><label>Repeticiones objetivo</label><input class="input" name="repRange" value="8-12" placeholder="8-12" maxlength="12" required></div>
+                <div class="field"><label>Descanso (segundos)</label><input class="input" name="restSeconds" type="number" min="0" max="600" step="15" value="90" required></div>
+              </div>
+              <button class="button secondary small full" type="submit">＋ Añadir ejercicio al día</button>
+            </form>
+            <div class="day-card-foot">
+              <button class="button primary small full" data-action="start-day" data-routine="${selected.id}" data-day="${day.id}" ${day.exercises.length ? '' : 'disabled'}>Empezar este entrenamiento →</button>
+              <button class="button ghost small" data-action="delete-day" data-routine="${selected.id}" data-day="${day.id}">Eliminar día</button>
+            </div>
           </article>`).join('')}</div>
-      </section>` : `<section class="panel empty-state"><div class="empty-icon">▦</div><h3>Empieza creando tu primera rutina</h3><p>Una rutina puede tener tantos días como quieras y cada día puede incluir los ejercicios que tú elijas.</p></section>`;
+      </section>` : `<section class="panel empty-state"><div class="empty-icon">▦</div><h3>Empieza creando tu primera rutina</h3><p>Crea un plan, añade días y define para cada ejercicio las series, las repeticiones y el descanso.</p></section>`;
     return `
-      <div class="page-intro"><div><h2>Organiza tu entrenamiento</h2><p>Crea planes personalizados, divide tus sesiones por días y guarda tus ejercicios favoritos.</p></div><button class="button primary" data-action="new-routine">＋ Crear rutina</button></div>
+      <div class="page-intro"><div><p class="eyebrow">PLANIFICACIÓN PERSONAL</p><h2>Rutinas de entrenamiento</h2><p>Diseña tus días de gimnasio y deja cada ejercicio preparado para la siguiente sesión.</p></div><button class="button primary" data-action="new-routine">＋ Crear rutina</button></div>
+      <datalist id="exercise-catalog-routines">${EXERCISE_CATALOG.map((name) => `<option value="${esc(name)}"></option>`).join('')}</datalist>
       ${state.routines.length ? `<div class="routine-list">${cards}</div>` : ''}
       ${detail}
-      <section class="panel" style="margin-top:15px"><div class="panel-head"><div><h3>Consejo para tus rutinas</h3><p>La mejor planificación es la que puedes mantener con constancia.</p></div><span class="tag">FITDAY TIP</span></div><p class="tiny-note" style="line-height:1.6;margin:0">Puedes crear rutinas de fuerza, torso/pierna, empuje-tirón-pierna o cualquier división. Al iniciar un día, FitDay te mostrará los pesos y repeticiones que anotaste la última vez para cada ejercicio.</p></section>`;
+      <section class="panel routine-builder-tip"><div class="panel-head"><div><h3>Cómo organizar una buena rutina</h3><p>Deja la sesión preparada para no perder tiempo en el gimnasio.</p></div><span class="tag">FITDAY GUIDE</span></div><div class="grid three"><div><strong>01 · Elige el día</strong><p class="tiny-note">Por ejemplo, Torso A, Pierna o Empuje.</p></div><div><strong>02 · Configura el ejercicio</strong><p class="tiny-note">Define series, objetivo de repeticiones y descanso.</p></div><div><strong>03 · Registra el progreso</strong><p class="tiny-note">La próxima vez verás los kilos y repeticiones anteriores.</p></div></div></section>`;
   }
 
   function beginWorkout({ title, routineId = null, dayId = null, exercises = null }) {
@@ -328,7 +377,10 @@
     draft = {
       title: title || 'Entrenamiento libre', routineId, dayId,
       duration: 45,
-      exercises: names.map((name) => ({ id: uid(), name, sets: [{ weight: '', reps: '' }, { weight: '', reps: '' }, { weight: '', reps: '' }] }))
+      exercises: names.map((name) => {
+        const plan = routineId && dayId ? getExercisePlan(routineId, dayId, name) : { sets: 3, repRange: '8-12', restSeconds: 90 };
+        return { id: uid(), name, targetReps: plan.repRange, restSeconds: plan.restSeconds, sets: Array.from({ length: plan.sets }, () => ({ weight: '', reps: '' })) };
+      })
     };
     setTab('train');
   }
@@ -357,7 +409,7 @@
     const suggested = previous ? 'Intenta igualar o superar esas repeticiones con una técnica controlada. Cuando completes el rango previsto en todas las series, puedes probar un aumento pequeño.' : 'Guarda tus series de hoy. En la próxima sesión verás aquí el peso y las repeticiones que registraste.';
     const badgeText = !rank.configured ? '⚙ Configurar rango' : (rank.best ? `${rank.icon} ${rank.name}` : 'Sin calcular');
     return `<article class="exercise-card" data-exercise-index="${index}">
-      <div class="exercise-card-head"><div><h3>${esc(exercise.name)}</h3><p>Registra cada serie por separado</p></div><span class="rank-badge" data-rank-badge style="color:${rank.color};border-color:${rank.color}55;background:${rank.color}12">${badgeText}</span></div>
+      <div class="exercise-card-head"><div><h3>${esc(exercise.name)}</h3><p>Objetivo: ${esc(exercise.targetReps || 'repeticiones libres')} reps · Descanso: ${Number(exercise.restSeconds) || 90}s · Registra cada serie</p></div><span class="rank-badge" data-rank-badge style="color:${rank.color};border-color:${rank.color}55;background:${rank.color}12">${badgeText}</span></div>
       <div class="last-performance"><strong>La última vez:</strong> ${previousText}<br><span class="muted">Pulsa “Copiar última sesión” para rellenar las series como punto de partida.</span></div>
       <div class="sets-header"><span>SERIE</span><span>PESO (KG)</span><span>REPETICIONES</span><span></span></div>
       ${sets}
@@ -671,11 +723,31 @@
       event.preventDefault();
       const routine = state.routines.find((item) => item.id === form.dataset.routine);
       const day = routine?.days.find((item) => item.id === form.dataset.day);
-      const input = $('input[name="exercise"]', form);
-      const name = input?.value.trim();
+      const data = new FormData(form);
+      const name = String(data.get('exercise') || '').trim();
+      const sets = Number(data.get('sets'));
+      const repRange = String(data.get('repRange') || '').trim();
+      const restSeconds = Number(data.get('restSeconds'));
       if (!day || !name) return;
-      if (!day.exercises.some((exercise) => exercise.toLowerCase() === name.toLowerCase())) day.exercises.push(name);
-      saveState(); render(); showToast(`${name} añadido a ${day.name}.`);
+      if (!Number.isInteger(sets) || sets < 1 || sets > 12 || !/^\d{1,2}\s*[-–]\s*\d{1,2}$/.test(repRange) ||
+          !Number.isInteger(restSeconds) || restSeconds < 0 || restSeconds > 600) {
+        return showToast('Revisa las series, el rango de repeticiones (por ejemplo 8-12) y el descanso.', 'error');
+      }
+      if (!day.exercises.some((exercise) => exercise.toLocaleLowerCase() === name.toLocaleLowerCase())) day.exercises.push(name);
+      state.exercisePlans[exercisePlanKey(routine.id, day.id, name)] = { sets, repRange, restSeconds };
+      saveState(); render(); showToast(`${name} añadido y configurado en ${day.name}.`);
+    } else if (id === 'exercise-plan-form') {
+      event.preventDefault();
+      const data = new FormData(form);
+      const sets = Number(data.get('sets'));
+      const repRange = String(data.get('repRange') || '').trim();
+      const restSeconds = Number(data.get('restSeconds'));
+      if (!Number.isInteger(sets) || sets < 1 || sets > 12 || !/^\d{1,2}\s*[-–]\s*\d{1,2}$/.test(repRange) ||
+          !Number.isInteger(restSeconds) || restSeconds < 0 || restSeconds > 600) {
+        return showToast('Revisa la configuración del ejercicio.', 'error');
+      }
+      state.exercisePlans[form.dataset.planKey] = { sets, repRange, restSeconds };
+      saveState(); closeModal(); render(); showToast('Configuración del ejercicio actualizada.');
     }
   }
 
