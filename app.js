@@ -337,13 +337,15 @@
         </div>
         <div class="day-grid">${selected.days.map((day) => `
           <article class="day-card">
-            <div class="day-card-head"><div><h4>${esc(day.name)}</h4><small>${day.exercises.length} ejercicios · ${day.exercises.reduce((total, ex) => total + getExercisePlan(selected.id, day.id, ex).sets, 0)} series planificadas</small></div><span class="tag lime">DÍA DE RUTINA</span></div>
+            <div class="day-card-head"><div><h4>${esc(day.name)}</h4><small>${day.exercises.length} ejercicios · ${day.exercises.reduce((total, ex) => total + getExercisePlan(selected.id, day.id, ex).sets, 0)} series planificadas</small></div><div class="day-heading-actions"><span class="tag lime">DÍA DE RUTINA</span><button class="text-link" title="Editar nombre del día" data-action="rename-day" data-routine="${selected.id}" data-day="${day.id}">Editar</button><button class="text-link" title="Duplicar día" data-action="duplicate-day" data-routine="${selected.id}" data-day="${day.id}">Duplicar</button></div></div>
             <div class="exercise-list">${day.exercises.length ? day.exercises.map((exercise, exerciseIndex) => {
               const plan = getExercisePlan(selected.id, day.id, exercise);
               const last = getLastEntry(exercise);
               return `<div class="routine-exercise-row">
                 <div class="routine-exercise-main"><strong>${esc(exercise)}</strong><small>${plan.sets} series · ${esc(plan.repRange)} reps · ${plan.restSeconds}s descanso · ${last ? 'con historial' : 'sin historial'}</small></div>
                 <div class="routine-exercise-actions">
+                  <button class="text-link" title="Subir ejercicio" data-action="move-day-exercise" data-routine="${selected.id}" data-day="${day.id}" data-exercise-index="${exerciseIndex}" data-direction="-1" ${exerciseIndex === 0 ? 'disabled' : ''}>↑</button>
+                  <button class="text-link" title="Bajar ejercicio" data-action="move-day-exercise" data-routine="${selected.id}" data-day="${day.id}" data-exercise-index="${exerciseIndex}" data-direction="1" ${exerciseIndex === day.exercises.length - 1 ? 'disabled' : ''}>↓</button>
                   <button class="text-link" title="Configurar ejercicio" data-action="configure-exercise" data-routine="${selected.id}" data-day="${day.id}" data-exercise="${esc(exercise)}">Ajustar</button>
                   <button class="text-link danger-text" title="Quitar ejercicio" data-action="remove-day-exercise" data-routine="${selected.id}" data-day="${day.id}" data-exercise-index="${exerciseIndex}">×</button>
                 </div>
@@ -376,7 +378,7 @@
     const names = exercises || ['Press banca'];
     draft = {
       title: title || 'Entrenamiento libre', routineId, dayId,
-      duration: 45,
+      duration: 45, notes: '', startedAt: Date.now(),
       exercises: names.map((name) => {
         const plan = routineId && dayId ? getExercisePlan(routineId, dayId, name) : { sets: 3, repRange: '8-12', restSeconds: 90 };
         return { id: uid(), name, targetReps: plan.repRange, restSeconds: plan.restSeconds, sets: Array.from({ length: plan.sets }, () => ({ weight: '', reps: '' })) };
@@ -390,14 +392,18 @@
     const duration = $('#workout-duration');
     if (title) draft.title = title.value.trim() || 'Entrenamiento';
     if (duration) draft.duration = Math.max(1, Number(duration.value) || 1);
+    const sessionNotes = $('#workout-notes');
+    if (sessionNotes) draft.notes = sessionNotes.value.trim();
     const cards = $$('.exercise-card[data-exercise-index]');
     cards.forEach((card) => {
       const index = Number(card.dataset.exerciseIndex);
       if (!draft.exercises[index]) return;
-      draft.exercises[index].sets = $$('.set-row', card).map((row) => ({
+      draft.exercises[index].sets = $('.set-row', card).map((row) => ({
         weight: $('[data-set-weight]', row)?.value ?? '',
         reps: $('[data-set-reps]', row)?.value ?? ''
       }));
+      const note = $('[data-exercise-note]', card);
+      if (note) draft.exercises[index].note = note.value.trim();
     });
   }
   function renderExerciseCard(exercise, index) {
@@ -415,6 +421,7 @@
       ${sets}
       <div class="exercise-card-foot"><button class="text-link" data-action="add-set" data-exercise-index="${index}">＋ Añadir serie</button><button class="button ghost small" data-action="copy-prev" data-exercise-index="${index}" ${previous ? '' : 'disabled'}>↺ Copiar última sesión</button></div>
       <div class="recommendation">${suggested}</div>
+      <div class="field exercise-note-field"><label for="exercise-note-${index}">Notas de este ejercicio (opcional)</label><textarea class="textarea" id="exercise-note-${index}" data-exercise-note rows="2" placeholder="Ej. Mantener técnica y controlar la bajada…">${esc(exercise.note || '')}</textarea></div>
       <div class="form-row" style="justify-content:flex-end;margin-top:8px"><button class="text-link" data-action="edit-ranks" data-exercise="${esc(exercise.name)}">Ajustar rangos de este ejercicio</button></div>
     </article>`;
   }
@@ -429,7 +436,7 @@
     return `<div class="page-intro"><div><h2>Entrenamiento en curso</h2><p>Rellena el peso y las repeticiones de cada serie. Puedes añadir o quitar series.</p></div><span class="tag lime">SESIÓN ABIERTA</span></div>
       <div class="workout-layout">
         <div class="workout-main">
-          <section class="panel"><div class="form-grid"><div class="field" style="margin:0"><label for="workout-title">Nombre del entrenamiento</label><input id="workout-title" class="input" value="${esc(draft.title)}" maxlength="60"></div><div class="field" style="margin:0"><label for="workout-duration">Duración (minutos)</label><input id="workout-duration" class="input" type="number" min="1" max="600" value="${Number(draft.duration) || 45}"></div></div></section>
+          <section class="panel"><div class="form-grid"><div class="field" style="margin:0"><label for="workout-title">Nombre del entrenamiento</label><input id="workout-title" class="input" value="${esc(draft.title)}" maxlength="60"></div><div class="field" style="margin:0"><label for="workout-duration">Duración (minutos)</label><input id="workout-duration" class="input" type="number" min="1" max="600" value="${Number(draft.duration) || 45}"></div></div><div class="field" style="margin:12px 0 0"><label for="workout-notes">Notas de la sesión (opcional)</label><textarea id="workout-notes" class="textarea" rows="2" placeholder="Cómo te has encontrado, energía, técnica, sensaciones…">${esc(draft.notes || '')}</textarea></div></section>
           ${exercisesMarkup || '<section class="panel empty-state"><h3>Añade un ejercicio</h3><p>Escribe el nombre del movimiento en el campo inferior.</p></section>'}
           <section class="panel"><div class="field" style="margin:0"><label for="new-workout-exercise">Añadir ejercicio a esta sesión</label><div class="form-row"><input id="new-workout-exercise" class="input" list="exercise-catalog" placeholder="Ej. Press banca"><datalist id="exercise-catalog">${EXERCISE_CATALOG.map((name) => `<option value="${esc(name)}"></option>`).join('')}</datalist><button class="button secondary" data-action="add-workout-exercise">Añadir</button></div></div></section>
           <div class="form-row" style="justify-content:flex-end;flex-wrap:wrap"><button class="button ghost" data-action="cancel-workout">Cancelar sesión</button><button class="button primary" data-action="save-workout">✓ Guardar entrenamiento</button></div>
@@ -505,7 +512,7 @@
     const history = sessions.length ? `<div class="history-list">${sessions.map((session) => {
       const liftCount = (session.entries || []).length;
       const sets = (session.entries || []).reduce((sum, entry) => sum + entry.sets.length, 0);
-      return `<article class="history-item"><div class="history-date"><span>${dateFromString(session.date).toLocaleDateString('es-ES', { day: '2-digit' })}</span><span>${dateFromString(session.date).toLocaleDateString('es-ES', { month: 'short' }).toUpperCase()}</span></div><div class="history-main"><strong>${esc(session.title)} ${session.isDemo ? '<span class="tag">EJEMPLO</span>' : ''}</strong><small>${liftCount} ejercicios · ${sets} series · ${formatMinutes(session.duration)}</small><details class="history-details"><summary>Ver series registradas</summary><div>${(session.entries || []).map((entry) => `<p><strong>${esc(entry.name)}:</strong> ${esc(formatSets(entry))}</p>`).join('')}</div></details></div><div class="history-value"><strong>${formatMinutes(session.duration)}</strong><button class="text-link danger-text" data-action="delete-session" data-id="${session.id}">Eliminar</button></div></article>`;
+      return `<article class="history-item"><div class="history-date"><span>${dateFromString(session.date).toLocaleDateString('es-ES', { day: '2-digit' })}</span><span>${dateFromString(session.date).toLocaleDateString('es-ES', { month: 'short' }).toUpperCase()}</span></div><div class="history-main"><strong>${esc(session.title)} ${session.isDemo ? '<span class="tag">EJEMPLO</span>' : ''}</strong><small>${liftCount} ejercicios · ${sets} series · ${formatMinutes(session.duration)}</small>${session.notes ? `<p class="history-note">${esc(session.notes)}</p>` : ''}<details class="history-details"><summary>Ver series registradas</summary><div>${(session.entries || []).map((entry) => `<p><strong>${esc(entry.name)}:</strong> ${esc(formatSets(entry))}${entry.note ? `<br><span class="history-note">${esc(entry.note)}</span>` : ''}</p>`).join('')}</div></details></div><div class="history-value"><strong>${formatMinutes(session.duration)}</strong><button class="text-link danger-text" data-action="delete-session" data-id="${session.id}">Eliminar</button></div></article>`;
     }).join('')}</div>` : `<div class="empty-state"><div class="empty-icon">▥</div><h3>No hay sesiones en este periodo</h3><p>Cuando guardes un entrenamiento aparecerá aquí tu historial.</p><button class="button primary small" data-action="start-manual">Registrar entrenamiento</button></div>`;
     return `<div class="page-intro"><div><h2>Tu progreso, sesión a sesión</h2><p>Consulta tu historial, el tiempo dedicado y los mejores registros de cada ejercicio.</p></div><button class="button primary" data-action="start-manual">＋ Nuevo entrenamiento</button></div>
       <div class="grid stats-grid">
@@ -628,6 +635,15 @@
   function showAddDayModal(routineId) {
     showModal('Añadir día a la rutina', `<form id="day-form" data-routine="${routineId}"><div class="field"><label for="day-name">Nombre del día</label><input id="day-name" class="input" name="name" placeholder="Ej. Miércoles · Espalda" maxlength="50" required></div><div class="form-actions"><button class="button ghost" type="button" data-action="close-modal">Cancelar</button><button class="button primary" type="submit">Añadir día</button></div></form>`);
   }
+  function showRenameDayModal(routineId, dayId) {
+    const routine = state.routines.find((item) => item.id === routineId);
+    const day = routine?.days.find((item) => item.id === dayId);
+    if (!day) return;
+    showModal('Editar nombre del día', `<form id="rename-day-form" data-routine="${routine.id}" data-day="${day.id}">
+      <div class="field"><label for="rename-day-name">Nombre del día</label><input class="input" id="rename-day-name" name="name" maxlength="50" value="${esc(day.name)}" required></div>
+      <div class="form-actions"><button class="button ghost" type="button" data-action="close-modal">Cancelar</button><button class="button primary" type="submit">Guardar nombre</button></div>
+    </form>`);
+  }
   function showExercisePlanModal(routineId, dayId, exerciseName) {
     const plan = getExercisePlan(routineId, dayId, exerciseName);
     const key = exercisePlanKey(routineId, dayId, exerciseName);
@@ -679,6 +695,14 @@
       if (!routine || !name) return;
       routine.days.push({ id: uid(), name, exercises: [] });
       saveState(); closeModal(); render(); showToast('Día añadido a la rutina.');
+    } else if (id === 'rename-day-form') {
+      event.preventDefault();
+      const routine = state.routines.find((item) => item.id === form.dataset.routine);
+      const day = routine?.days.find((item) => item.id === form.dataset.day);
+      const name = String(new FormData(form).get('name') || '').trim();
+      if (!day || !name) return showToast('Escribe un nombre válido para el día.', 'error');
+      day.name = name;
+      saveState(); closeModal(); render(); showToast('Nombre del día actualizado.');
     } else if (id === 'rename-routine-form') {
       event.preventDefault();
       const routine = state.routines.find((item) => item.id === form.dataset.routine);
@@ -761,7 +785,26 @@
       setTab('routines');
       window.setTimeout(() => $('.routine-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 40);
     } else if (action === 'rename-routine') showRenameRoutineModal(button.dataset.id);
-    else if (action === 'configure-exercise') showExercisePlanModal(button.dataset.routine, button.dataset.day, button.dataset.exercise);
+    else if (action === 'rename-day') showRenameDayModal(button.dataset.routine, button.dataset.day);
+    else if (action === 'duplicate-day') {
+      const routine = state.routines.find((item) => item.id === button.dataset.routine);
+      const day = routine?.days.find((item) => item.id === button.dataset.day);
+      if (!routine || !day) return;
+      const copy = { id: uid(), name: `${day.name} (copia)`, exercises: [...day.exercises] };
+      day.exercises.forEach((exercise) => {
+        state.exercisePlans[exercisePlanKey(routine.id, copy.id, exercise)] = { ...getExercisePlan(routine.id, day.id, exercise) };
+      });
+      routine.days.splice(routine.days.indexOf(day) + 1, 0, copy);
+      saveState(); render(); showToast('Día duplicado con sus ejercicios y su programación.');
+    } else if (action === 'move-day-exercise') {
+      const routine = state.routines.find((item) => item.id === button.dataset.routine);
+      const day = routine?.days.find((item) => item.id === button.dataset.day);
+      const index = Number(button.dataset.exerciseIndex);
+      const next = index + Number(button.dataset.direction);
+      if (!day || index < 0 || next < 0 || next >= day.exercises.length) return;
+      [day.exercises[index], day.exercises[next]] = [day.exercises[next], day.exercises[index]];
+      saveState(); render();
+    } else if (action === 'configure-exercise') showExercisePlanModal(button.dataset.routine, button.dataset.day, button.dataset.exercise);
     else if (action === 'duplicate-routine') {
       const original = state.routines.find((item) => item.id === button.dataset.id);
       if (!original) return;
@@ -889,13 +932,13 @@
         }
         sets.push({ weight, reps });
       }
-      if (exercise.name.trim() && sets.length) entries.push({ name: exercise.name.trim(), sets });
+      if (exercise.name.trim() && sets.length) entries.push({ name: exercise.name.trim(), note: String(exercise.note || '').trim(), targetReps: exercise.targetReps || '', restSeconds: Number(exercise.restSeconds) || 0, sets });
     }
     if (!entries.length) return showToast('Añade al menos una serie con peso y repeticiones válidos antes de guardar.', 'error');
     const duration = Math.max(1, Math.min(600, Number(draft.duration) || 1));
     state.sessions.push({
       id: uid(), date: localDateString(), createdAt: new Date().toISOString(), title: draft.title.trim() || 'Entrenamiento', duration,
-      routineId: draft.routineId, dayId: draft.dayId, isDemo: false, entries
+      routineId: draft.routineId, dayId: draft.dayId, notes: String(draft.notes || '').trim(), isDemo: false, entries
     });
     draft = null;
     saveState();
