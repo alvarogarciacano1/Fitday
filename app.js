@@ -420,7 +420,7 @@
       <div class="last-performance"><strong>La última vez:</strong> ${previousText}<br><span class="muted">Pulsa “Copiar última sesión” para rellenar las series como punto de partida.</span></div>
       <div class="sets-header"><span>SERIE</span><span>PESO (KG)</span><span>REPETICIONES</span><span></span></div>
       ${sets}
-      <div class="exercise-card-foot"><button class="text-link" data-action="add-set" data-exercise-index="${index}">＋ Añadir serie</button><button class="button ghost small" data-action="copy-prev" data-exercise-index="${index}" ${previous ? '' : 'disabled'}>↺ Copiar última sesión</button></div>
+      <div class="exercise-card-foot"><button class="text-link" data-action="add-set" data-exercise-index="${index}">＋ Añadir serie</button><button class="button ghost small" data-action="copy-prev" data-exercise-index="${index}" ${previous ? '' : 'disabled'}>↺ Copiar última sesión</button><button class="button ghost small" data-action="timer-preset" data-seconds="${Number(exercise.restSeconds) || 90}" data-open-timer="true">◷ Descanso ${Number(exercise.restSeconds) || 90}s</button></div>
       <div class="recommendation">${suggested}</div>
       <div class="field exercise-note-field"><label for="exercise-note-${index}">Notas de este ejercicio (opcional)</label><textarea class="textarea" id="exercise-note-${index}" data-exercise-note rows="2" placeholder="Ej. Mantener técnica y controlar la bajada…">${esc(exercise.note || '')}</textarea></div>
       <div class="form-row" style="justify-content:flex-end;margin-top:8px"><button class="text-link" data-action="edit-ranks" data-exercise="${esc(exercise.name)}">Ajustar rangos de este ejercicio</button></div>
@@ -900,7 +900,9 @@
       } else startTimer();
     } else if (action === 'timer-reset') resetTimer();
     else if (action === 'timer-preset') {
-      stopTimer(); timer.total = Number(button.dataset.seconds) || 1500; timer.remaining = timer.total; render();
+      stopTimer(); timer.total = Number(button.dataset.seconds) || 1500; timer.remaining = timer.total;
+      if (button.dataset.openTimer === 'true') setTab('timer');
+      else render();
     } else if (action === 'export-data') {
       const payload = { schemaVersion: 1, exportedAt: new Date().toISOString(), ...state };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
