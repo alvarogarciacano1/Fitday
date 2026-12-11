@@ -68,3 +68,5 @@
 .day-heading-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .day-heading-actions .text-link{padding:4px 5px}
 .text-link:disabled,.button:disabled{opacity:.35;cursor:not-allowed;transform:none;filter:none}
+
+@media(max-width:820px){.grid.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
