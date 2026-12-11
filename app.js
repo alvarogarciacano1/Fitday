@@ -174,8 +174,15 @@
     return sessions.reduce((sum, session) => sum + (Number(session.duration) || 0), 0);
   }
   function getSessionCount(sessions) { return sessions.length; }
+  function sessionTime(session) {
+    const timestamp = session.createdAt ? Date.parse(session.createdAt) : NaN;
+    return Number.isFinite(timestamp) ? timestamp : dateFromString(session.date).getTime();
+  }
+  function newestFirst(a, b) {
+    return sessionTime(b) - sessionTime(a);
+  }
   function getLastEntry(exerciseName) {
-    const sorted = [...state.sessions].sort((a, b) => `${b.date}-${b.id}`.localeCompare(`${a.date}-${a.id}`));
+    const sorted = [...state.sessions].sort(newestFirst);
     for (const session of sorted) {
       const entry = (session.entries || []).find((item) => item.name.toLowerCase() === exerciseName.toLowerCase());
       if (entry) return { ...entry, date: session.date, sessionTitle: session.title };
@@ -207,7 +214,7 @@
   }
   function bestHistoricalSet(exerciseName) {
     let best = null;
-    state.sessions.forEach((session) => {
+    state.sessions.filter((session) => !session.isDemo).forEach((session) => {
       (session.entries || []).forEach((entry) => {
         if (entry.name.toLowerCase() !== exerciseName.toLowerCase()) return;
         (entry.sets || []).forEach((set) => {
@@ -249,7 +256,7 @@
     const week = getCurrentWeekSessions();
     const minutes = getTotalMinutes(week);
     const sessions = getSessionCount(week);
-    const recent = [...state.sessions].sort((a, b) => b.date.localeCompare(a.date))[0];
+    const recent = [...state.sessions].sort(newestFirst)[0];
     const minutePct = percent(minutes, state.goals.weeklyMinutes);
     const sessionPct = percent(sessions, state.goals.weeklySessions);
     const chart = weeklyMinutesByDay();
@@ -394,10 +401,11 @@
   }
 
   function renderProgress() {
-    const sessions = getSessionsInRange(progressRange).sort((a, b) => b.date.localeCompare(a.date));
+    const sessions = getSessionsInRange(progressRange).sort(newestFirst);
     const realSessions = sessions.filter((session) => !session.isDemo);
     const totalMinutes = getTotalMinutes(realSessions);
-    const allNames = [...new Set(realSessions.flatMap((session) => (session.entries || []).map((entry) => entry.name)))];
+    const allTimeRealSessions = state.sessions.filter((session) => !session.isDemo);
+    const allNames = [...new Set(allTimeRealSessions.flatMap((session) => (session.entries || []).map((entry) => entry.name)))];
     const records = allNames.map((name) => {
       const best = bestHistoricalSet(name);
       const rank = rankFor(name, best ? [best] : []);
@@ -704,7 +712,7 @@
     if (!entries.length) return showToast('Añade al menos una serie con peso y repeticiones válidos antes de guardar.', 'error');
     const duration = Math.max(1, Math.min(600, Number(draft.duration) || 1));
     state.sessions.push({
-      id: uid(), date: localDateString(), title: draft.title.trim() || 'Entrenamiento', duration,
+      id: uid(), date: localDateString(), createdAt: new Date().toISOString(), title: draft.title.trim() || 'Entrenamiento', duration,
       routineId: draft.routineId, dayId: draft.dayId, isDemo: false, entries
     });
     draft = null;
