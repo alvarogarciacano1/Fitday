@@ -1,29 +1,28 @@
 # FitDay — Entrena. Registra. Progresa.
 
-Aplicación web de entrenamiento creada con **HTML, CSS y JavaScript**, sin frameworks ni servicios de pago. Está preparada para abrirse localmente y publicarse en GitHub Pages.
+FitDay es una aplicación web en español para organizar rutinas de fuerza, anotar pesos y repeticiones por serie y consultar la evolución de los entrenamientos. Está construida con HTML, CSS y JavaScript, sin frameworks, servidor ni servicios de pago.
 
-## Qué incluye
+## Funciones
 
-- Inicio con resumen semanal y accesos rápidos.
-- Rutinas personalizadas con días y ejercicios editables.
-- Registro de entrenamientos libres o iniciados desde una rutina.
-- Registro por serie de peso (kg) y repeticiones.
-- Consulta y copia de los valores del último entrenamiento de cada ejercicio.
-- Estimación de 1RM y rangos motivacionales: Novato, Normal, Fuerte, Élite, Supremo y Dios.
-- Límites de rango configurables por ejercicio.
+- Panel de inicio con resumen de la actividad y objetivos semanales.
+- Creación de rutinas con varios días y ejercicios personalizados.
+- Entrenamientos libres o iniciados desde un día de una rutina.
+- Registro individual de peso (kg) y repeticiones en cada serie.
+- Consulta y copia de la última sesión de cada ejercicio.
+- Historial de entrenamientos y estadísticas.
+- Estimación orientativa de 1RM con la fórmula de Epley y niveles motivacionales.
+- Límites de nivel configurables por ejercicio.
 - Objetivos semanales de minutos y sesiones.
-- Historial y estadísticas de progreso, con detalle de las series guardadas.
 - Temporizador con varias duraciones.
-- Diseño adaptable a móvil, tablet y ordenador.
-- Copia de seguridad mediante exportación e importación JSON.
-- Persistencia con `localStorage`.
+- Exportación e importación de copias de seguridad JSON.
+- Diseño adaptable a móviles, tablets y ordenadores.
 
-## Estructura de archivos
+## Archivos del proyecto
 
-Todos los archivos de esta versión están en la raíz del repositorio para facilitar la subida desde GitHub web:
+Todos los archivos necesarios están en la raíz del repositorio:
 
 ```text
-FitDay/
+Fitday/
 ├── index.html
 ├── styles.css
 ├── app.js
@@ -33,57 +32,45 @@ FitDay/
 ├── fitday-symbol.svg
 ├── gym-hero.webp
 ├── fitday-brand-board.png
-├── .nojekyll
 ├── README.md
 └── GUIA_PRUEBAS_Y_PUBLICACION.md
 ```
 
-## Cómo abrir FitDay en tu ordenador
+El archivo que carga la aplicación es **app.js**. No es necesario instalar ni compilar nada.
 
-1. Descarga y descomprime el ZIP.
-2. Entra en la carpeta `FitDay`.
-3. Abre `index.html` con Chrome, Edge, Firefox o Safari.
-4. No hace falta instalar nada ni conectarse a una base de datos.
+## Ejecutar en local
 
-También puedes usar un servidor local gratuito como la extensión **Live Server** de Visual Studio Code, pero no es obligatorio.
+1. Descarga el repositorio o sus archivos.
+2. Abre `index.html` con un navegador moderno.
+3. Para probar las funciones de instalación web y almacenamiento seguro, utiliza la versión publicada mediante HTTPS.
 
-## Cómo probar el registro de pesos
+## Probar los registros de fuerza
 
-La aplicación incluye un entrenamiento de demostración con press banca: 60 kg × 6, 60 kg × 6 y 60 kg × 5.
+La primera apertura incluye una sesión de demostración marcada como **EJEMPLO**, con estos registros de press banca: 60 kg × 6, 60 kg × 6 y 60 kg × 5.
 
-1. Entra en **Entrenar** o inicia un día desde **Rutinas**.
-2. En el ejercicio Press banca, verás las series de la última sesión.
-3. Pulsa **Copiar última sesión** para usar esos valores como punto de partida.
-4. Modifica el peso o las repeticiones y guarda el entrenamiento.
-5. Vuelve a iniciar una sesión con Press banca para comprobar que aparece el último registro guardado.
+1. Abre **Entrenar** o inicia un día desde **Rutinas**.
+2. En un ejercicio con historial, consulta las series de la última sesión.
+3. Pulsa **Copiar última sesión** para tomar esos valores como referencia.
+4. Ajusta los pesos y repeticiones, guarda el entrenamiento y vuelve a iniciar el ejercicio.
 
-### Rangos de fuerza
+Las sesiones de demostración se conservan como referencia, pero no cuentan para los objetivos ni para las estadísticas de actividad real.
 
-FitDay estima la repetición máxima (e1RM) con la fórmula de Epley: `peso × (1 + repeticiones / 30)`, usando series de hasta 10 repeticiones. Los límites iniciales de demostración para Press banca son 40, 90, 105, 120 y 130 kg de e1RM. Los demás ejercicios no reciben una clasificación hasta que configures sus propios límites. Con los límites de demostración de Press banca:
+### Niveles motivacionales
 
-- 60 kg × 6 repeticiones estima 72 kg de e1RM y aparece como **Normal**.
-- 110 kg × 6 repeticiones estima 132 kg de e1RM y aparece como **Dios**.
+La aplicación estima la repetición máxima (e1RM) con la fórmula de Epley: `peso × (1 + repeticiones / 30)`, para series de hasta 10 repeticiones. La configuración de demostración de press banca utiliza los límites 40, 90, 105, 120 y 130 kg de e1RM. Así, 60 kg × 6 produce una estimación de 72 kg (nivel Normal), y 110 kg × 6 produce 132 kg (nivel Dios).
 
-Los rangos son una mecánica de motivación del proyecto, no una clasificación oficial. No permiten comparar justamente a todas las personas y deben ajustarse para cada ejercicio y contexto.
+Los niveles son una mecánica lúdica configurable, no estándares oficiales ni una valoración médica. Cada ejercicio debe tener sus propios límites.
 
-## Dónde se guardan los datos
+## Almacenamiento y privacidad
 
-Las rutinas, el perfil, los objetivos y las sesiones se guardan en `localStorage` del navegador. No se envían a ningún servidor. Por tanto:
+Los datos se guardan en `localStorage` del navegador. No se envían a un servidor y no se sincronizan entre distintos dispositivos o navegadores. Desde el botón de perfil puedes exportar e importar una copia JSON. Guarda esa copia en un lugar seguro y no incluyas información personal sensible.
 
-- Los datos permanecen en el mismo navegador y dispositivo mientras no se borren sus datos locales.
-- Abrir la web desde otro móvil u ordenador no sincroniza los entrenamientos.
-- Publicar el código en GitHub Pages no publica los registros personales del usuario.
-- No introduzcas datos personales sensibles.
+## Publicación en GitHub Pages
 
-## Tecnologías
+1. Sube el contenido del repositorio manteniendo `index.html` en la raíz.
+2. En GitHub, abre **Settings → Pages**.
+3. En **Build and deployment**, selecciona **Deploy from a branch**.
+4. Elige la rama `main` y la carpeta `/(root)`.
+5. Guarda los cambios y abre la dirección que GitHub Pages muestre.
 
-- HTML5 para la estructura.
-- CSS3 para los estilos y el diseño responsive.
-- JavaScript para la interacción, el temporizador, los cálculos y el almacenamiento local.
-- SVG y WebP/PNG para los recursos gráficos.
-
-No necesita servidor, API, claves privadas ni dependencias externas. Desde el perfil puedes descargar una copia JSON o importar una copia anterior.
-
-## Publicación
-
-Sigue los pasos de `GUIA_PRUEBAS_Y_PUBLICACION.md`. El archivo de entrada de la web es `index.html` y está en la raíz del proyecto.
+La web de este proyecto se publica en: https://alvarogarciacano1.github.io/Fitday/
