@@ -119,6 +119,7 @@
   let draft = null;
   let timer = { total: 25 * 60, remaining: 25 * 60, running: false, interval: null, endsAt: null };
   let progressRange = 'week';
+  let progressExercise = '';
   let toastTimer = null;
 
   function saveState() {
