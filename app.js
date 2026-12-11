@@ -176,7 +176,12 @@
   function getSessionCount(sessions) { return sessions.length; }
   function sessionTime(session) {
     const timestamp = session.createdAt ? Date.parse(session.createdAt) : NaN;
-    return Number.isFinite(timestamp) ? timestamp : dateFromString(session.date).getTime();
+    if (Number.isFinite(timestamp)) return timestamp;
+    // Legacy/demo sessions only have a calendar date; treat them as the start of that day
+    // so a real session saved later on the same day always takes precedence.
+    const fallback = dateFromString(session.date);
+    fallback.setHours(0, 0, 0, 0);
+    return fallback.getTime();
   }
   function newestFirst(a, b) {
     return sessionTime(b) - sessionTime(a);
