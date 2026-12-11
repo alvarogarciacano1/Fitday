@@ -115,7 +115,7 @@
   let activeTab = 'home';
   let selectedRoutineId = state.routines[0]?.id || null;
   let draft = null;
-  let timer = { total: 25 * 60, remaining: 25 * 60, running: false, interval: null };
+  let timer = { total: 25 * 60, remaining: 25 * 60, running: false, interval: null, endsAt: null };
   let progressRange = 'week';
   let toastTimer = null;
 
@@ -141,10 +141,17 @@
   function setTab(tab) {
     activeTab = tab;
     $('#sidebar').classList.remove('open');
+    $('#mobile-menu').setAttribute('aria-expanded', 'false');
+    $('#mobile-menu').setAttribute('aria-label', 'Abrir menú');
     const titleMap = { home: 'Inicio', routines: 'Rutinas', train: 'Entrenar', goals: 'Objetivos', progress: 'Mi progreso', timer: 'Temporizador' };
     $('#page-title').textContent = titleMap[tab] || 'FitDay';
     $('#top-date').textContent = tab === 'home' ? 'TU ESPACIO DE ENTRENAMIENTO' : 'ENTRENA · REGISTRA · PROGRESA';
-    $$('.nav-link, .mobile-nav-link').forEach((item) => item.classList.toggle('active', item.dataset.tab === tab));
+    $('.nav-link, .mobile-nav-link').forEach((item) => {
+      const current = item.dataset.tab === tab;
+      item.classList.toggle('active', current);
+      if (current) item.setAttribute('aria-current', 'page');
+      else item.removeAttribute('aria-current');
+    });
     render();
   }
 
@@ -154,7 +161,7 @@
     end.setDate(end.getDate() + 7);
     return state.sessions.filter((session) => {
       const date = dateFromString(session.date);
-      return date >= start && date < end;
+      return !session.isDemo && date >= start && date < end;
     });
   }
   function getSessionsInRange(range) {
@@ -260,7 +267,7 @@
         ${statCard('TIEMPO ESTA SEMANA', formatMinutes(minutes), `<strong>${minutePct}%</strong> de ${state.goals.weeklyMinutes} min objetivo`, '◷', minutePct)}
         ${statCard('ENTRENAMIENTOS', sessions, `<strong>${sessionPct}%</strong> de ${state.goals.weeklySessions} sesiones`, '✚', sessionPct)}
         ${statCard('RUTINAS CREADAS', state.routines.length, 'Planes para organizar tu semana', '▦')}
-        ${statCard('EJERCICIOS REGISTRADOS', new Set(state.sessions.flatMap((s) => (s.entries || []).map((e) => e.name))).size, 'Movimientos con historial', '↗')}
+        ${statCard('EJERCICIOS REGISTRADOS', new Set(state.sessions.filter((s) => !s.isDemo).flatMap((s) => (s.entries || []).map((e) => e.name))).size, 'Movimientos con historial', '↗')}
       </section>
       <div class="grid two" style="margin-top:16px">
         <section class="panel"><div class="panel-head"><div><h3>Tu actividad semanal</h3><p>Minutos de entrenamiento por día</p></div><span class="tag lime">ESTA SEMANA</span></div>${renderChart(chart)}<div class="divider"></div><div class="form-row" style="justify-content:space-between"><span class="tiny-note">Objetivo semanal</span><strong style="font-size:11px;color:var(--lime)">${minutes} / ${state.goals.weeklyMinutes} min</strong></div><div class="progress-track"><div class="progress-fill" style="width:${minutePct}%"></div></div></section>
@@ -388,8 +395,9 @@
 
   function renderProgress() {
     const sessions = getSessionsInRange(progressRange).sort((a, b) => b.date.localeCompare(a.date));
-    const totalMinutes = getTotalMinutes(sessions);
-    const allNames = [...new Set(state.sessions.flatMap((session) => (session.entries || []).map((entry) => entry.name)))];
+    const realSessions = sessions.filter((session) => !session.isDemo);
+    const totalMinutes = getTotalMinutes(realSessions);
+    const allNames = [...new Set(realSessions.flatMap((session) => (session.entries || []).map((entry) => entry.name)))];
     const records = allNames.map((name) => {
       const best = bestHistoricalSet(name);
       const rank = rankFor(name, best ? [best] : []);
@@ -402,7 +410,7 @@
     }).join('')}</div>` : `<div class="empty-state"><div class="empty-icon">▥</div><h3>No hay sesiones en este periodo</h3><p>Cuando guardes un entrenamiento aparecerá aquí tu historial.</p><button class="button primary small" data-action="start-manual">Registrar entrenamiento</button></div>`;
     return `<div class="page-intro"><div><h2>Tu progreso, sesión a sesión</h2><p>Consulta tu historial, el tiempo dedicado y los mejores registros de cada ejercicio.</p></div><button class="button primary" data-action="start-manual">＋ Nuevo entrenamiento</button></div>
       <div class="grid stats-grid">
-        ${statCard('SESIONES', sessions.length, 'En el periodo seleccionado', '✚')}
+        ${statCard('SESIONES', realSessions.length, 'En el periodo seleccionado', '✚')}
         ${statCard('TIEMPO TOTAL', formatMinutes(totalMinutes), 'Entrenamiento acumulado', '◷')}
         ${statCard('EJERCICIOS', allNames.length, 'Con al menos un registro', '✦')}
         ${statCard('RUTINAS', state.routines.length, 'Planes guardados', '▦')}
@@ -448,20 +456,23 @@
     if (timer.interval) window.clearInterval(timer.interval);
     timer.interval = null;
     timer.running = false;
+    timer.endsAt = null;
   }
   function startTimer() {
     if (timer.running) return;
     if (timer.remaining <= 0) timer.remaining = timer.total;
     timer.running = true;
+    timer.endsAt = Date.now() + timer.remaining * 1000;
     timer.interval = window.setInterval(() => {
-      timer.remaining = Math.max(0, timer.remaining - 1);
+      // Use an absolute deadline: background-tab throttling must not make the timer drift.
+      timer.remaining = Math.max(0, Math.ceil((timer.endsAt - Date.now()) / 1000));
       updateTimerDom();
       if (timer.remaining <= 0) {
         stopTimer();
         showToast('¡Tiempo terminado! Buen trabajo.', 'success');
         updateTimerDom();
       }
-    }, 1000);
+    }, 250);
     updateTimerDom();
   }
   function resetTimer() {
@@ -648,7 +659,11 @@
       state.sessions = state.sessions.filter((item) => item.id !== session.id);
       saveState(); render(); showToast('Entrenamiento eliminado del historial.');
     } else if (action === 'timer-toggle') {
-      if (timer.running) { stopTimer(); updateTimerDom(); } else startTimer();
+      if (timer.running) {
+        timer.remaining = Math.max(0, Math.ceil((timer.endsAt - Date.now()) / 1000));
+        stopTimer();
+        updateTimerDom();
+      } else startTimer();
     } else if (action === 'timer-reset') resetTimer();
     else if (action === 'timer-preset') {
       stopTimer(); timer.total = Number(button.dataset.seconds) || 1500; timer.remaining = timer.total; render();
@@ -669,12 +684,23 @@
   function saveWorkout() {
     if (!draft) return;
     syncDraftFromDom();
-    const entries = draft.exercises.map((exercise) => ({
-      name: exercise.name.trim(),
-      sets: exercise.sets.map((set) => ({ weight: Number(set.weight), reps: Number(set.reps), weightRaw: String(set.weight).trim(), repsRaw: String(set.reps).trim() }))
-        .filter((set) => set.weightRaw !== '' && set.repsRaw !== '' && Number.isFinite(set.weight) && set.weight >= 0 && Number.isFinite(set.reps) && set.reps > 0)
-        .map(({ weight, reps }) => ({ weight, reps }))
-    })).filter((entry) => entry.name && entry.sets.length);
+    const entries = [];
+    for (const exercise of draft.exercises) {
+      const sets = [];
+      for (const [index, set] of exercise.sets.entries()) {
+        const weightRaw = String(set.weight ?? '').trim();
+        const repsRaw = String(set.reps ?? '').trim();
+        if (!weightRaw && !repsRaw) continue;
+        const weight = Number(weightRaw);
+        const reps = Number(repsRaw);
+        if (!weightRaw || !repsRaw || !Number.isFinite(weight) || weight < 0 ||
+            !Number.isInteger(reps) || reps < 1 || reps > 100) {
+          return showToast(`Revisa la serie ${index + 1} de ${exercise.name}: introduce un peso válido y un número entero de repeticiones (1–100).`, 'error');
+        }
+        sets.push({ weight, reps });
+      }
+      if (exercise.name.trim() && sets.length) entries.push({ name: exercise.name.trim(), sets });
+    }
     if (!entries.length) return showToast('Añade al menos una serie con peso y repeticiones válidos antes de guardar.', 'error');
     const duration = Math.max(1, Math.min(600, Number(draft.duration) || 1));
     state.sessions.push({
@@ -699,7 +725,11 @@
     const card = event.target.closest('.exercise-card[data-exercise-index]');
     if (card && (event.target.matches('[data-set-weight]') || event.target.matches('[data-set-reps]'))) updateExerciseRank(card);
   });
-  $('#mobile-menu').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
+  $('#mobile-menu').addEventListener('click', () => {
+    const isOpen = $('#sidebar').classList.toggle('open');
+    $('#mobile-menu').setAttribute('aria-expanded', String(isOpen));
+    $('#mobile-menu').setAttribute('aria-label', isOpen ? 'Cerrar menú' : 'Abrir menú');
+  });
   $('#profile-button').addEventListener('click', showProfileModal);
   document.addEventListener('change', async (event) => {
     if (event.target.id !== 'import-data-file' || !event.target.files?.[0]) return;
