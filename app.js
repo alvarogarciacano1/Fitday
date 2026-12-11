@@ -146,7 +146,7 @@
     const titleMap = { home: 'Inicio', routines: 'Rutinas', train: 'Entrenar', goals: 'Objetivos', progress: 'Mi progreso', timer: 'Temporizador' };
     $('#page-title').textContent = titleMap[tab] || 'FitDay';
     $('#top-date').textContent = tab === 'home' ? 'TU ESPACIO DE ENTRENAMIENTO' : 'ENTRENA · REGISTRA · PROGRESA';
-    $('.nav-link, .mobile-nav-link').forEach((item) => {
+    $$('.nav-link, .mobile-nav-link').forEach((item) => {
       const current = item.dataset.tab === tab;
       item.classList.toggle('active', current);
       if (current) item.setAttribute('aria-current', 'page');
